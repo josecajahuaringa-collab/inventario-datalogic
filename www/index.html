@@ -180,7 +180,8 @@
     reanudar cuando quieras.</p>
     <p><b>4. Guardado.</b> Todo se guarda solo al instante. Aunque cierres o se apague,
     al abrir sigue igual.</p>
-    <p><b>5. Exportar.</b> Botón <b>Exportar Excel</b> genera un archivo <code>.xlsx</code> en cualquier momento.</p>
+    <p><b>5. Exportar.</b> Botón <b>Exportar Excel</b> genera un archivo <code>.xlsx</code> y abre el menú de <b>compartir</b> (correo, Drive, WhatsApp…) para enviártelo al PC.</p>
+    <p style="color:var(--txt2); font-size:12px; text-align:center">Inventario MSerrano · versión 0.2</p>
     <div class="modal-btns"><button class="btn azul" onclick="cerrar('mAyuda')">Entendido</button></div>
   </div>
 </div>
@@ -406,21 +407,27 @@ function selloFecha(){
     +'_'+String(d.getHours()).padStart(2,'0')+String(d.getMinutes()).padStart(2,'0');
 }
 async function guardarArchivo(b64, nombre){
-  // En el APK (Capacitor): guardar en Documentos y ofrecer compartir. Sin falsos "éxitos".
+  // En el APK (Capacitor): el enum Directory NO existe en el objeto global -> se pasa el valor como texto.
   if(window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Filesystem){
-    try{
-      const { Filesystem, Directory } = Capacitor.Plugins;
-      await Filesystem.writeFile({ path:nombre, data:b64, directory:Directory.Documents, recursive:true });
-      toast('Guardado en Documentos: '+nombre);
-      if(Capacitor.Plugins.Share){
-        try{
-          const uri = await Filesystem.getUri({ path:nombre, directory:Directory.Documents });
-          await Capacitor.Plugins.Share.share({ title:nombre, url:uri.uri });
-        }catch(e){ /* compartir es opcional; el archivo ya está guardado */ }
-      }
-    }catch(e){
-      alert('No se pudo guardar el Excel: '+((e && e.message) || e));
+    const Filesystem = Capacitor.Plugins.Filesystem;
+    const Share = Capacitor.Plugins.Share;
+    const carpetas = ['EXTERNAL','CACHE','DATA'];   // carpetas propias de la app, sin pedir permisos
+    let usado = null, ultimoError = null;
+    for(let i=0;i<carpetas.length;i++){
+      try{ await Filesystem.writeFile({ path:nombre, data:b64, directory:carpetas[i], recursive:true }); usado = carpetas[i]; break; }
+      catch(e){ ultimoError = e; }
     }
+    if(!usado){ alert('No se pudo guardar el Excel: '+((ultimoError && ultimoError.message) || ultimoError)); return; }
+    // Abrir el menú de compartir para enviarlo por correo / Drive / WhatsApp / Bluetooth, etc.
+    try{
+      const uri = await Filesystem.getUri({ path:nombre, directory:usado });
+      if(Share && Share.share){
+        await Share.share({ title:nombre, text:'Inventario: '+nombre, url:uri.uri });
+        toast('Excel listo — elige dónde enviarlo');
+        return;
+      }
+    }catch(e){ /* si compartir falla, el archivo ya quedó guardado en el aparato */ }
+    toast('Excel guardado en el aparato: '+nombre);
     return;
   }
   // En navegador: descarga normal.
