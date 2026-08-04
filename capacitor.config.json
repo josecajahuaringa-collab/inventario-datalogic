@@ -1,0 +1,8 @@
+{
+  "appId": "com.mserrano.inventario",
+  "appName": "Inventario MSerrano",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": true
+  }
+}
