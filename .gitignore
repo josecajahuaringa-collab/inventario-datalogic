@@ -8,3 +8,4 @@ node_modules/
 *.apk
 LoopTest.class
 .DS_Store
+copias/
