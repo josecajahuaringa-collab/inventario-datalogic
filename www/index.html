@@ -1,3 +1,6 @@
+<!doctype html>
+<html lang="es">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Inventario MSerrano</title>
@@ -6,45 +9,60 @@
     --azul:#123a63; --azul2:#1e5aa0; --verde:#1f9d55; --verde2:#17864a;
     --naranja:#e08a1e; --rojo:#c0392b; --gris:#f2f4f7; --gris2:#e3e8ef;
     --txt:#1a2230; --txt2:#5b6675; --linea:#d5dbe4; --blanco:#fff;
+    --epi:#2E8B57; --mat:#1e5aa0;
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
   html,body{margin:0; height:100%}
   body{font-family:system-ui,"Segoe UI",Roboto,Arial,sans-serif; background:var(--gris);
     color:var(--txt); display:flex; flex-direction:column; height:100vh; overflow:hidden}
+  .pantalla{display:none; flex-direction:column; height:100%; overflow:hidden}
+  .pantalla.ver{display:flex}
   header{background:var(--azul); color:#fff; padding:8px 12px; display:flex;
     align-items:center; gap:10px; flex-shrink:0}
+  header.epi{background:#1f6b45}
   header .nombre{font-weight:700; font-size:16px; flex:1; overflow:hidden;
     white-space:nowrap; text-overflow:ellipsis}
+  header .nombre small{display:block; font-size:11px; font-weight:600; opacity:.8}
   header .icon-btn{background:rgba(255,255,255,.15); border:0; color:#fff; font-size:18px;
     width:38px; height:38px; border-radius:8px}
   .pill{font-size:12px; font-weight:700; padding:4px 10px; border-radius:999px}
-  .pill.activo{background:var(--verde)} .pill.pausado{background:var(--naranja)}
+  .pill.activo{background:var(--verde)} .pill.pausado{background:var(--naranja)} .pill.enviado{background:#6b7686}
   .totales{display:flex; background:var(--azul2); color:#fff; flex-shrink:0}
+  header.epi + .totales, .totales.epi{background:#2E8B57}
   .totales div{flex:1; text-align:center; padding:6px 4px}
   .totales b{display:block; font-size:22px; line-height:1.1}
   .totales span{font-size:11px; opacity:.85}
+  .totales .alerta b{color:#ffd166}
   .scan{padding:10px 12px; flex-shrink:0; background:var(--blanco); border-bottom:1px solid var(--linea)}
   .estado{display:flex; align-items:center; gap:8px; font-weight:800; font-size:14px; margin-bottom:8px}
+  .estado .sync{margin-left:auto; font-size:11px; font-weight:600; color:var(--txt2)}
+  .estado .sync.pend{color:var(--naranja)}
   .dot{width:12px; height:12px; border-radius:50%}
   .dot.activo{background:var(--verde); box-shadow:0 0 0 4px rgba(31,157,85,.2)}
   .dot.pausado{background:var(--naranja); box-shadow:0 0 0 4px rgba(224,138,30,.2)}
+  .dot.enviado{background:#6b7686}
   #scanBox{width:100%; font-size:20px; padding:12px; border:2px solid var(--azul2);
     border-radius:10px; text-align:center; font-weight:600; outline:none}
   #scanBox:disabled{background:#f4f4f4; border-color:#ccc; color:#999}
   .ultima{margin-top:8px; background:var(--gris); border-radius:10px; padding:10px 12px;
-    display:flex; align-items:center; justify-content:space-between; min-height:56px}
-  .ultima .ref{font-weight:700; font-size:17px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+    display:flex; align-items:center; justify-content:space-between; min-height:60px}
+  .ultima .ref{font-weight:700; font-size:17px; overflow:hidden; min-width:0}
+  .ultima .ref .cod{font-size:12px; color:var(--txt2); font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .ultima .ref .nom{white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
   .ultima .ref small{display:block; color:var(--txt2); font-weight:500; font-size:12px}
   .ultima .qty{font-size:30px; font-weight:800; color:var(--verde2); flex-shrink:0; margin-left:10px}
   .ultima.vacia{color:var(--txt2); font-weight:500; justify-content:center}
+  .ultima.sinref{background:#fdecea}
+  .ultima.sinref .nom{color:var(--rojo)}
   .acciones{display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:10px 12px; flex-shrink:0}
   .acciones.tres{grid-template-columns:1fr 1fr 1fr}
   .btn{border:0; border-radius:10px; padding:14px 8px; font-size:14px; font-weight:700;
     color:#fff; display:flex; align-items:center; justify-content:center; gap:6px}
   .btn.verde{background:var(--verde)} .btn.naranja{background:var(--naranja)}
   .btn.azul{background:var(--azul2)} .btn.rojo{background:var(--rojo)}
-  .btn.gris{background:#6b7686}
+  .btn.gris{background:#6b7686} .btn.blanco{background:#fff; color:var(--azul); border:1px solid var(--linea)}
   .btn:active{filter:brightness(.92)}
+  .btn:disabled{opacity:.5}
   .buscar-row{padding:0 12px 8px; flex-shrink:0}
   #buscar{width:100%; padding:10px; border:1px solid var(--linea); border-radius:8px; font-size:15px}
   .lista{flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:0 12px 12px}
@@ -55,11 +73,14 @@
   .fila{display:flex; align-items:center; padding:8px}
   .fila .info{flex:1; min-width:0}
   .fila .rref{font-weight:700; font-size:16px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
-  .fila .sub{font-size:11px; color:var(--txt2)}
+  .fila .rref.sinref{color:var(--rojo)}
+  .fila .sub{font-size:11px; color:var(--txt2); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
   .fila .num{font-size:22px; font-weight:800; min-width:44px; text-align:center; color:var(--azul)}
   .mini{width:34px; height:34px; border-radius:8px; border:0; font-size:18px; font-weight:800; margin-left:4px}
   .mini.mas{background:var(--verde); color:#fff} .mini.menos{background:var(--gris2); color:var(--txt)}
   .mini.del{background:#fdecea; color:var(--rojo)}
+  .mini.edit{background:#e8f0fb; color:var(--azul2); font-size:15px}
+  .mini.edit.sinref{background:var(--rojo); color:#fff}
   .vacio-lista{text-align:center; color:var(--txt2); padding:40px 20px}
   .overlay{position:fixed; inset:0; background:rgba(0,0,0,.45); display:none;
     align-items:center; justify-content:center; padding:16px; z-index:50}
@@ -68,7 +89,10 @@
     overflow-y:auto; padding:18px}
   .modal h2{margin:0 0 12px; font-size:18px; color:var(--azul)}
   .modal label{display:block; font-size:13px; font-weight:600; margin:10px 0 4px; color:var(--txt2)}
-  .modal input{width:100%; padding:12px; border:1px solid var(--linea); border-radius:8px; font-size:16px}
+  .modal input, .modal select, .modal textarea{width:100%; padding:12px; border:1px solid var(--linea); border-radius:8px; font-size:16px; font-family:inherit}
+  .modal textarea{min-height:70px}
+  .modal .codigo-leido{background:var(--gris); border-radius:8px; padding:10px; font-weight:700; word-break:break-all}
+  .modal .aviso{font-size:13px; color:var(--txt2); margin-top:6px}
   .modal-btns{display:flex; gap:8px; margin-top:16px}
   .modal-btns .btn{flex:1; padding:14px}
   .lista-inv{margin:6px 0}
@@ -84,12 +108,71 @@
     background:var(--txt); color:#fff; padding:12px 18px; border-radius:10px; font-weight:600;
     z-index:99; opacity:0; transition:opacity .2s; pointer-events:none; max-width:90%}
   .toast.ver{opacity:.95}
+  /* Pantallas de entrada y selector */
+  .centro{flex:1; display:flex; flex-direction:column; justify-content:center; padding:24px 20px; gap:10px; overflow-y:auto}
+  .logo{text-align:center; margin-bottom:12px}
+  .logo b{display:block; font-size:24px; color:var(--azul)}
+  .logo span{color:var(--txt2); font-size:14px}
+  .centro label{font-size:13px; font-weight:600; color:var(--txt2)}
+  .centro input{width:100%; padding:13px; border:1px solid var(--linea); border-radius:10px; font-size:16px}
+  .centro .btn{padding:16px}
+  .tarjeta{background:#fff; border-radius:16px; padding:22px 18px; border:2px solid var(--linea);
+    display:flex; align-items:center; gap:14px; text-align:left; width:100%}
+  .tarjeta .ico{font-size:38px}
+  .tarjeta b{display:block; font-size:19px; color:var(--azul)}
+  .tarjeta span{font-size:13px; color:var(--txt2)}
+  .tarjeta.mat{border-color:var(--mat)} .tarjeta.epi{border-color:var(--epi)}
+  .tarjeta.epi b{color:var(--epi)}
+  .tarjeta .n{margin-left:auto; background:var(--gris); border-radius:999px; padding:4px 10px; font-size:12px; font-weight:700; color:var(--txt2); white-space:nowrap}
+  .pie{text-align:center; font-size:12px; color:var(--txt2); padding:10px}
+  .pie button{background:none; border:0; color:var(--azul2); font-weight:700; font-size:12px; text-decoration:underline}
+  .error{color:var(--rojo); font-weight:600; font-size:14px; min-height:18px}
 </style>
+</head>
+<body>
 
-<header>
-  <button class="icon-btn" onclick="abrir('mInventarios')" title="Inventarios">☰</button>
-  <div class="nombre" id="nombreInv">Inventario</div>
-  <button class="icon-btn" onclick="renombrar()" title="Poner nombre a la lista">✏</button>
+<!-- ============ PANTALLA 1: ENTRAR ============ -->
+<div class="pantalla" id="pLogin">
+  <div class="centro">
+    <div class="logo"><b>Inventario MSerrano</b><span>Entra con tu usuario de la intranet</span></div>
+    <label for="logEmail">Correo</label>
+    <input id="logEmail" type="email" autocomplete="username" placeholder="nombre@mserranoautomocion.com" autocapitalize="off">
+    <label for="logPass">Contraseña</label>
+    <input id="logPass" type="password" autocomplete="current-password">
+    <div class="error" id="logError"></div>
+    <button class="btn azul" id="btnLogin" onclick="entrar()">Entrar</button>
+    <details style="margin-top:8px">
+      <summary style="font-size:12px;color:var(--txt2)">Dirección de la intranet</summary>
+      <input id="logServidor" style="margin-top:6px" placeholder="https://intranet.mserranoautomocion.com">
+    </details>
+    <button class="btn blanco" onclick="trabajarSinConexion()" style="margin-top:6px">Seguir sin conectar (solo contar y Excel)</button>
+  </div>
+</div>
+
+<!-- ============ PANTALLA 2: ELEGIR INVENTARIO ============ -->
+<div class="pantalla" id="pInicio">
+  <header>
+    <div class="nombre">Inventario MSerrano<small id="iniUsuario"></small></div>
+    <button class="icon-btn" onclick="abrir('mAyuda')" title="Ayuda">?</button>
+  </header>
+  <div class="centro">
+    <div class="logo"><span>¿Qué vas a inventariar?</span></div>
+    <button class="tarjeta mat" onclick="elegirTipo('MATERIAL')">
+      <div class="ico">📦</div><div><b>Materiales</b><span>Recambios y material de almacén</span></div><div class="n" id="nMATERIAL"></div>
+    </button>
+    <button class="tarjeta epi" onclick="elegirTipo('EPI')">
+      <div class="ico">🦺</div><div><b>EPI</b><span>Equipos de protección y equipos</span></div><div class="n" id="nEPI"></div>
+    </button>
+    <div class="pie" id="pieConexion"></div>
+  </div>
+</div>
+
+<!-- ============ PANTALLA 3: CONTAR ============ -->
+<div class="pantalla" id="pConteo">
+<header id="cabecera">
+  <button class="icon-btn" onclick="volverInicio()" title="Cambiar de inventario">‹</button>
+  <div class="nombre" id="nombreInv">Inventario<small id="tipoInv"></small></div>
+  <button class="icon-btn" onclick="abrir('mInventarios')" title="Mis inventarios">☰</button>
   <span class="pill activo" id="pillEstado">ACTIVO</span>
   <button class="icon-btn" onclick="abrir('mAyuda')" title="Ayuda">?</button>
 </header>
@@ -98,13 +181,15 @@
   ⚠ NO SE PUEDE GUARDAR EN EL APARATO — EXPORTA A EXCEL YA (memoria llena o bloqueada)
 </div>
 
-<div class="totales">
-  <div><b id="tUnidades">0</b><span>unidades totales</span></div>
-  <div><b id="tRefs">0</b><span>referencias distintas</span></div>
+<div class="totales" id="totales">
+  <div><b id="tUnidades">0</b><span>unidades</span></div>
+  <div><b id="tRefs">0</b><span>referencias</span></div>
+  <div class="alerta"><b id="tSinRef">0</b><span>sin referencia</span></div>
 </div>
 
 <div class="scan">
-  <div class="estado"><span class="dot activo" id="dot"></span><span id="txtEstado">Escuchando el lector…</span></div>
+  <div class="estado"><span class="dot activo" id="dot"></span><span id="txtEstado">Escuchando el lector…</span>
+    <button class="sync" id="txtSync" onclick="sincronizar(true)" style="background:none;border:0;padding:0"></button></div>
   <input id="scanBox" placeholder="Dispara el láser sobre el código" autocomplete="off"
     autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="none">
   <div class="ultima vacia" id="ultima">Aún no se ha leído ningún código</div>
@@ -115,22 +200,62 @@
   <button class="btn azul" onclick="abrir('mManual')">✋ A mano</button>
   <button class="btn gris" onclick="deshacer()">↶ Deshacer</button>
 </div>
-<div class="acciones">
-  <button class="btn verde" onclick="exportar()">⬇ Exportar Excel</button>
-  <button class="btn azul" onclick="abrir('mNuevo')">＋ Nuevo (de 0)</button>
+<div class="acciones tres">
+  <button class="btn verde" onclick="exportar()">⬇ Excel</button>
+  <button class="btn azul" id="btnBorrador" onclick="guardarBorrador()">💾 Guardar borrador</button>
+  <button class="btn rojo" id="btnEnviar" onclick="abrirEnviar()">📤 Enviar a la intranet</button>
 </div>
 
 <div class="buscar-row">
-  <input id="buscar" placeholder="🔍 Buscar referencia…" oninput="render()">
+  <input id="buscar" placeholder="🔍 Buscar código o referencia…" oninput="render()">
 </div>
 <div class="lista" id="lista"></div>
+</div>
+
+<!-- Modal: poner / editar referencia -->
+<div class="overlay" id="mRef">
+  <div class="modal">
+    <h2 id="refTitulo">Poner referencia</h2>
+    <label>Código leído por la pistola</label>
+    <div class="codigo-leido" id="refCodigo"></div>
+    <div id="refBloqueEpi" style="display:none">
+      <label>¿Qué EPI es?</label>
+      <select id="refArticulo" onchange="cambioArticulo()"></select>
+    </div>
+    <label>Referencia que nos sirve</label>
+    <input id="refReferencia" placeholder="Ej: K 752" autocapitalize="characters">
+    <label>Descripción</label>
+    <input id="refDescripcion" placeholder="Ej: Filtro de aire">
+    <div class="aviso">Se guarda en la PDA y se manda a la intranet: la próxima vez que se lea este código ya saldrá con esta referencia.</div>
+    <div class="modal-btns">
+      <button class="btn gris" onclick="cerrar('mRef')">Cancelar</button>
+      <button class="btn verde" onclick="guardarRef()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: enviar a la intranet -->
+<div class="overlay" id="mEnviar">
+  <div class="modal">
+    <h2>Enviar a la intranet</h2>
+    <p id="envResumen" style="margin:0 0 6px"></p>
+    <div class="aviso" id="envAviso"></div>
+    <label>Comentario (opcional)</label>
+    <textarea id="envComentario" placeholder="Ej: Estantería 3B completa, faltan los filtros del palé nuevo"></textarea>
+    <div class="aviso">Una vez enviado queda como definitivo en la intranet y no se puede seguir contando en él. Para seguir, crea uno nuevo.</div>
+    <div class="modal-btns">
+      <button class="btn gris" onclick="cerrar('mEnviar')">Cancelar</button>
+      <button class="btn rojo" id="btnEnviarOk" onclick="enviarDefinitivo()">Enviar</button>
+    </div>
+  </div>
+</div>
 
 <!-- Modal: nuevo inventario -->
 <div class="overlay" id="mNuevo">
   <div class="modal">
     <h2>Nuevo inventario (empezar de 0)</h2>
     <label>Nombre del inventario</label>
-    <input id="nuevoNombre" placeholder="Ej: Almacén recambios agosto">
+    <input id="nuevoNombre" placeholder="Ej: Almacén recambios diciembre">
     <div class="modal-btns">
       <button class="btn gris" onclick="cerrar('mNuevo')">Cancelar</button>
       <button class="btn verde" onclick="crearNuevo()">Crear</button>
@@ -142,7 +267,7 @@
 <div class="overlay" id="mManual">
   <div class="modal">
     <h2>Añadir a mano</h2>
-    <label>Referencia</label>
+    <label>Código o referencia</label>
     <input id="manRef" placeholder="Código o referencia">
     <label>Cantidad a sumar</label>
     <input id="manQty" type="number" min="1" value="1" inputmode="numeric">
@@ -156,7 +281,7 @@
 <!-- Modal: lista de inventarios -->
 <div class="overlay" id="mInventarios">
   <div class="modal">
-    <h2>Mis inventarios</h2>
+    <h2 id="tituloInventarios">Mis inventarios</h2>
     <div class="lista-inv" id="listaInv"></div>
     <h2 style="margin-top:14px; font-size:15px">Copias de seguridad (automáticas)</h2>
     <div class="lista-inv" id="listaSnaps"></div>
@@ -164,6 +289,7 @@
       <button class="btn gris" onclick="cerrar('mInventarios')">Cerrar</button>
       <button class="btn verde" onclick="cerrar('mInventarios');abrir('mNuevo')">＋ Nuevo</button>
     </div>
+    <div class="pie"><button onclick="cerrarSesion()">Cerrar sesión de la intranet</button></div>
   </div>
 </div>
 
@@ -171,17 +297,13 @@
 <div class="overlay" id="mAyuda">
   <div class="modal ayuda">
     <h2>Cómo usarlo</h2>
-    <p><b>1. Preparar el lector (una sola vez).</b> En el Datalogic pon el escáner en
-    <b>modo teclado</b> (keyboard wedge). Si puede, que añada un <b>Enter</b> al final de cada lectura.
-    Suele estar en <code>Datalogic Settings → Wedge → Keyboard wedge</code>.</p>
-    <p><b>2. Contar.</b> Deja esta pantalla abierta y ve disparando el láser. Cada lectura
-    suma 1 a su referencia. Si repites una, sube su cantidad sola.</p>
-    <p><b>3. Pausar / reanudar.</b> Botón <b>Pausar</b> para parar (no se pierde nada) y
-    reanudar cuando quieras.</p>
-    <p><b>4. Guardado.</b> Todo se guarda solo al instante. Aunque cierres o se apague,
-    al abrir sigue igual.</p>
-    <p><b>5. Exportar.</b> Botón <b>Exportar Excel</b> genera un archivo <code>.xlsx</code> y abre el menú de <b>compartir</b> (correo, Drive, WhatsApp…) para enviártelo al PC.</p>
-    <p style="color:var(--txt2); font-size:12px; text-align:center">Inventario MSerrano · versión 0.2</p>
+    <p><b>1. Entrar.</b> Con tu correo y contraseña de la intranet. Si no hay cobertura puedes seguir sin conectar: cuentas y sacas Excel, y envías cuando vuelva.</p>
+    <p><b>2. Elegir.</b> <b>Materiales</b> (recambios y material de almacén) o <b>EPI</b>. Son inventarios separados.</p>
+    <p><b>3. Contar.</b> Dispara el láser. Cada lectura suma 1. Si el código ya está aprendido sale su referencia; si sale en <b style="color:var(--rojo)">rojo</b>, es que no se sabe qué es.</p>
+    <p><b>4. Poner o corregir la referencia.</b> Pulsa el lápiz ✎ de la fila (o el botón rojo si no tiene). Escribe la referencia que nos sirve y guarda: la PDA lo aprende y lo manda a la intranet para todas las pistolas.</p>
+    <p><b>5. Terminar.</b> <b>Excel</b> genera el fichero y abre compartir. <b>Guardar borrador</b> lo sube a la intranet sin cerrarlo. <b>Enviar a la intranet</b> lo deja como definitivo.</p>
+    <p><b>Lector.</b> En el Datalogic, escáner en modo teclado (keyboard wedge) con Enter al final: <code>Datalogic Settings → Wedge → Keyboard wedge</code>.</p>
+    <p style="color:var(--txt2); font-size:12px; text-align:center">Inventario MSerrano · versión 1.0</p>
     <div class="modal-btns"><button class="btn azul" onclick="cerrar('mAyuda')">Entendido</button></div>
   </div>
 </div>
@@ -191,9 +313,14 @@
 <script src="xlsx.full.min.js"></script>
 <script>
 /* ============ ESTADO Y GUARDADO ============ */
-const KEY = 'inv_datalogic_v1';
+const KEY = 'inv_datalogic_v2';
+const KEY_V1 = 'inv_datalogic_v1';
 const SNAP_KEY = 'inv_datalogic_autosnaps';
-let db = { actual:null, inventarios:{} };
+const SERVIDOR_DEFECTO = 'https://intranet.mserranoautomocion.com';
+const TIPOS = { MATERIAL:'Materiales', EPI:'EPI' };
+let db = { servidor:SERVIDOR_DEFECTO, token:null, usuario:null, gestiona:false, sinConexion:false,
+           tipo:null, actual:{}, inventarios:{}, catalogos:{MATERIAL:{}, EPI:{}}, articulos:[], cola:[], ultimaSync:{} };
+
 function leerSnaps(){ try{ return JSON.parse(localStorage.getItem(SNAP_KEY)) || []; }catch(_){ return []; } }
 let scansDesdeSnap = 0;
 function autosnap(force){
@@ -201,12 +328,11 @@ function autosnap(force){
   scansDesdeSnap = 0;
   try{
     const snaps = leerSnaps();
-    snaps.push({ ts:ahora(), invId:db.actual, nombre:inv().nombre, inventario:inv() });
-    while(snaps.length > 2) snaps.shift();      // conservar solo las 2 últimas
+    snaps.push({ ts:ahora(), invId:inv().id, nombre:inv().nombre, inventario:inv() });
+    while(snaps.length > 2) snaps.shift();
     localStorage.setItem(SNAP_KEY, JSON.stringify(snaps));
-  }catch(e){ /* si la copia no cabe, no bloqueamos el conteo principal */ }
+  }catch(e){}
 }
-
 function ahora(){ return new Date().toISOString(); }
 function idNuevo(){ return 'inv_' + Date.now().toString(36) + Math.floor(Math.random()*1000); }
 function tiene(obj, k){ return Object.prototype.hasOwnProperty.call(obj, k); }
@@ -219,53 +345,76 @@ function guardar(){
     if(avisoGuardado){ avisoGuardado=false; bannerError(false); }
     return true;
   }catch(e){
-    toast('⚠ ERROR AL GUARDAR');
-    bannerError(true);
+    toast('⚠ ERROR AL GUARDAR'); bannerError(true);
     if(!avisoGuardado){
       avisoGuardado = true;
-      // Datos críticos: ante un fallo de guardado, pausamos el conteo y avisamos sin ambigüedad.
       try{ if(inv()){ inv().estado='pausado'; pintarEstado(); } }catch(_){}
       alert('¡ATENCIÓN! No se pudo guardar en el aparato (memoria llena o bloqueada).\nSe ha PAUSADO el conteo.\nEXPORTA a Excel YA para no perder nada.');
     }
     return false;
   }
 }
+function limpiarItems(src){
+  const limpio = Object.create(null);
+  Object.keys(src||{}).forEach(function(k){ const it = src[k]; if(!it.codigo) it.codigo = it.ref || k; limpio[k] = it; });
+  return limpio;
+}
 function cargar(){
   const raw = localStorage.getItem(KEY);
   if(raw){
     try{
       const parsed = JSON.parse(raw);
-      if(parsed && typeof parsed==='object' && parsed.inventarios) db = parsed;
+      if(parsed && typeof parsed==='object' && parsed.inventarios) db = Object.assign(db, parsed);
       else throw new Error('formato');
     }catch(e){
-      // Nunca sobrescribir en silencio: guardamos copia de seguridad del dato dañado y avisamos.
       try{ localStorage.setItem(KEY+'_backup_'+Date.now(), raw); }catch(_){}
-      alert('Aviso: el guardado anterior estaba dañado y no se pudo leer.\nSe ha hecho una copia de seguridad y se inicia un inventario nuevo.');
+      alert('Aviso: el guardado anterior estaba dañado y no se pudo leer.\nSe ha hecho una copia de seguridad.');
+    }
+  } else {
+    // Migración desde la versión 0.2: los inventarios viejos pasan a Materiales
+    const viejo = localStorage.getItem(KEY_V1);
+    if(viejo){
+      try{
+        const v1 = JSON.parse(viejo);
+        Object.keys(v1.inventarios||{}).forEach(function(id){
+          const v = v1.inventarios[id]; v.tipo = 'MATERIAL'; db.inventarios[id] = v;
+        });
+        if(v1.actual) db.actual.MATERIAL = v1.actual;
+      }catch(_){}
     }
   }
-  if(!db.inventarios) db.inventarios = {};
-  // Normaliza los mapas de items a "sin prototipo" para que cualquier referencia (incluso __proto__) sea segura
+  if(!db.catalogos) db.catalogos = {MATERIAL:{}, EPI:{}};
+  if(!db.catalogos.MATERIAL) db.catalogos.MATERIAL = {};
+  if(!db.catalogos.EPI) db.catalogos.EPI = {};
+  if(!Array.isArray(db.cola)) db.cola = [];
+  if(!Array.isArray(db.articulos)) db.articulos = [];
+  if(!db.actual || typeof db.actual!=='object') db.actual = {};
+  if(!db.ultimaSync) db.ultimaSync = {};
+  if(!db.servidor) db.servidor = SERVIDOR_DEFECTO;
   Object.keys(db.inventarios).forEach(function(k){
-    const v = db.inventarios[k]; const limpio = Object.create(null); const src = v.items || {};
-    Object.keys(src).forEach(function(rk){ limpio[rk] = src[rk]; });
-    v.items = limpio;
+    const v = db.inventarios[k];
+    v.items = limpiarItems(v.items);
     if(!Array.isArray(v.historial)) v.historial = [];
+    if(!v.tipo) v.tipo = 'MATERIAL';
   });
-  if(!db.actual || !tiene(db.inventarios, db.actual)){
-    const ids = Object.keys(db.inventarios);
-    if(ids.length){ db.actual = ids[0]; }
-    else { crearInventario('Inventario ' + hoyCorto()); }
-  }
 }
-function inv(){ return db.inventarios[db.actual]; }
+function inv(){ return db.inventarios[db.actual[db.tipo]]; }
+function invsDeTipo(t){ return Object.keys(db.inventarios).filter(function(id){ return db.inventarios[id].tipo===t; }); }
 
 function crearInventario(nombre){
   const id = idNuevo();
-  db.inventarios[id] = { id, nombre, creado:ahora(), actualizado:ahora(),
-    estado:'activo', items:Object.create(null), historial:[] };
-  db.actual = id;
+  db.inventarios[id] = { id, tipo:db.tipo, nombre, creado:ahora(), actualizado:ahora(),
+    estado:'activo', enviado:false, items:Object.create(null), historial:[] };
+  db.actual[db.tipo] = id;
   guardar();
   return id;
+}
+function asegurarInventario(){
+  if(!db.actual[db.tipo] || !tiene(db.inventarios, db.actual[db.tipo])){
+    const ids = invsDeTipo(db.tipo);
+    if(ids.length) db.actual[db.tipo] = ids[0];
+    else crearInventario(TIPOS[db.tipo] + ' ' + hoyCorto());
+  }
 }
 
 function hoyCorto(){
@@ -279,29 +428,211 @@ function fechaLegible(iso){
     +' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
 }
 
+/* ============ PANTALLAS ============ */
+function mostrar(id){
+  document.querySelectorAll('.pantalla').forEach(function(p){ p.classList.remove('ver'); });
+  document.getElementById(id).classList.add('ver');
+}
+function irInicio(){
+  document.getElementById('iniUsuario').textContent = db.usuario ? db.usuario.nombre : 'Sin conexión con la intranet';
+  ['MATERIAL','EPI'].forEach(function(t){
+    const ids = invsDeTipo(t);
+    const abiertos = ids.filter(function(id){ return !db.inventarios[id].enviado; }).length;
+    const refs = Object.keys(db.catalogos[t]||{}).length;
+    document.getElementById('n'+t).textContent = (abiertos ? abiertos+' abierto'+(abiertos>1?'s':'') : 'sin abrir') + ' · ' + refs + ' refs';
+  });
+  const pie = document.getElementById('pieConexion');
+  pie.innerHTML = db.token
+    ? 'Conectado a la intranet · <button onclick="cerrarSesion()">Cerrar sesión</button>'
+    : 'Sin conexión: puedes contar y sacar Excel. <button onclick="mostrar(\'pLogin\')">Entrar</button>';
+  mostrar('pInicio');
+}
+function elegirTipo(t){
+  db.tipo = t; asegurarInventario(); guardar();
+  mostrar('pConteo'); refrescarTodo();
+  if(db.token) sincronizar(false);
+}
+function volverInicio(){ irInicio(); }
+
+/* ============ INTRANET: LOGIN Y SINCRONIZACIÓN ============ */
+function urlApi(ruta){ return db.servidor.replace(/\/+$/,'') + '/api/pda' + ruta; }
+async function entrar(){
+  const email = document.getElementById('logEmail').value.trim();
+  const pass = document.getElementById('logPass').value;
+  const serv = document.getElementById('logServidor').value.trim();
+  const err = document.getElementById('logError');
+  if(serv) db.servidor = serv;
+  if(!email || !pass){ err.textContent = 'Pon el correo y la contraseña.'; return; }
+  const btn = document.getElementById('btnLogin'); btn.disabled = true; err.textContent = '';
+  try{
+    const fd = new URLSearchParams(); fd.set('email', email); fd.set('password', pass);
+    const r = await fetch(urlApi('/login'), { method:'POST', body:fd });
+    const j = await r.json().catch(function(){ return {}; });
+    if(!r.ok || !j.ok){ err.textContent = j.detail || ('No se pudo entrar ('+r.status+')'); return; }
+    db.token = j.token; db.usuario = j.user; db.gestiona = !!(j.user && j.user.gestiona); db.sinConexion = false;
+    document.getElementById('logPass').value = '';
+    guardar(); irInicio();
+    toast('Hola, ' + (j.user.nombre||'').split(' ')[0]);
+    sincronizarTodo().then(function(){ if(document.getElementById('pInicio').classList.contains('ver')) irInicio(); }).catch(function(){});
+  }catch(e){
+    err.textContent = 'No hay conexión con la intranet. Comprueba la cobertura o la dirección.';
+  }finally{ btn.disabled = false; }
+}
+function trabajarSinConexion(){ db.sinConexion = true; guardar(); irInicio(); }
+function cerrarSesion(){
+  if(!confirm('¿Cerrar la sesión de la intranet? Lo contado se queda en la PDA.')) return;
+  db.token = null; db.usuario = null; db.gestiona = false; guardar();
+  cerrar('mInventarios'); mostrar('pLogin');
+}
+async function api(ruta, body){
+  const r = await fetch(urlApi(ruta), { method:'POST', headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer '+db.token },
+    body: JSON.stringify(body) });
+  const j = await r.json().catch(function(){ return {}; });
+  if(r.status===401){ db.token = null; guardar(); throw new Error('Sesión caducada: vuelve a entrar.'); }
+  if(!r.ok || !j.ok) throw new Error(j.detail || ('Error '+r.status));
+  return j;
+}
+async function sincronizarTodo(){ for(const t of ['MATERIAL','EPI']){ await bajarCatalogo(t); } await vaciarCola(); }
+async function bajarCatalogo(t){
+  const r = await fetch(urlApi('/catalogo?tipo='+t), { headers:{ 'Authorization':'Bearer '+db.token } });
+  if(r.status===401){ db.token=null; guardar(); throw new Error('Sesión caducada: vuelve a entrar.'); }
+  const j = await r.json();
+  if(!j.ok) throw new Error(j.detail||'Error al bajar el catálogo');
+  const cat = {};
+  (j.referencias||[]).forEach(function(x){ cat[x.codigo] = { referencia:x.referencia||'', descripcion:x.descripcion||'', articulo_id:x.articulo_id||null }; });
+  // Lo aprendido aquí y aún no enviado (en cola) manda sobre lo que baja
+  db.cola.filter(function(c){ return c.tipo==='aprender' && c.body.tipo===t; }).forEach(function(c){
+    cat[c.body.codigo] = { referencia:c.body.referencia, descripcion:c.body.descripcion, articulo_id:c.body.articulo_id||null };
+  });
+  db.catalogos[t] = cat;
+  if(t==='EPI' && Array.isArray(j.articulos)) db.articulos = j.articulos;
+  db.ultimaSync[t] = ahora();
+  guardar();
+}
+async function vaciarCola(){
+  while(db.cola.length){
+    const c = db.cola[0];
+    if(c.tipo==='aprender') await api('/aprender', c.body);
+    else if(c.tipo==='inventario') await api('/inventarios', c.body);
+    db.cola.shift(); guardar();
+  }
+}
+let sincronizando = false;
+async function sincronizar(avisar){
+  if(!db.token){ if(avisar) mostrar('pLogin'); return; }
+  if(sincronizando) return;
+  sincronizando = true; pintarSync('Sincronizando…');
+  try{
+    await bajarCatalogo(db.tipo);
+    await vaciarCola();
+    aplicarCatalogoAlInventario();
+    if(avisar) toast('Catálogo al día: '+Object.keys(db.catalogos[db.tipo]).length+' referencias');
+  }catch(e){
+    if(avisar) toast('Sin conexión: '+e.message);
+  }finally{ sincronizando = false; pintarSync(); render(); }
+}
+function pintarSync(txt){
+  const el = document.getElementById('txtSync'); if(!el) return;
+  if(txt){ el.textContent = txt; el.className='sync'; return; }
+  if(!db.token){ el.textContent = 'sin conexión'; el.className='sync pend'; return; }
+  const n = db.cola.length;
+  el.textContent = n ? ('⟳ '+n+' pendiente'+(n>1?'s':'')+' de subir') : ('⟳ al día' + (db.ultimaSync[db.tipo] ? ' '+fechaLegible(db.ultimaSync[db.tipo]).slice(11) : ''));
+  el.className = 'sync' + (n ? ' pend' : '');
+}
+function aplicarCatalogoAlInventario(){
+  // Las lecturas sin referencia cogen la que haya llegado de la intranet
+  const cat = db.catalogos[db.tipo]; const items = inv().items; let cambios = 0;
+  Object.keys(items).forEach(function(k){
+    const it = items[k];
+    if(!it.referencia && tiene(cat, it.codigo)){ it.referencia = cat[it.codigo].referencia; it.descripcion = cat[it.codigo].descripcion; cambios++; }
+  });
+  if(cambios) guardar();
+}
+
+/* ============ REFERENCIAS (aprendizaje) ============ */
+function refDe(codigo){
+  const cat = db.catalogos[db.tipo];
+  return tiene(cat, codigo) ? cat[codigo] : null;
+}
+let refEditando = null;
+function abrirRef(codigo){
+  refEditando = codigo;
+  const r = refDe(codigo) || { referencia:'', descripcion:'', articulo_id:null };
+  document.getElementById('refTitulo').textContent = r.referencia ? 'Corregir referencia' : 'Poner referencia';
+  document.getElementById('refCodigo').textContent = codigo;
+  document.getElementById('refReferencia').value = r.referencia || '';
+  document.getElementById('refDescripcion').value = r.descripcion || '';
+  const bloque = document.getElementById('refBloqueEpi');
+  if(db.tipo==='EPI'){
+    bloque.style.display = 'block';
+    const sel = document.getElementById('refArticulo');
+    let html = '<option value="">— Elige el EPI —</option>';
+    db.articulos.forEach(function(a){ html += '<option value="'+a.id+'">'+escapar(a.nombre)+(a.tipo && a.tipo!=='EPI' ? ' ('+escapar(a.tipo.toLowerCase())+')' : '')+'</option>'; });
+    html += '<option value="otros">Otros (escribo yo la referencia)</option>';
+    sel.innerHTML = html;
+    sel.value = r.articulo_id ? String(r.articulo_id) : (r.referencia ? 'otros' : '');
+  } else bloque.style.display = 'none';
+  abrir('mRef');
+  setTimeout(function(){ document.getElementById('refReferencia').focus(); }, 80);
+}
+function cambioArticulo(){
+  const sel = document.getElementById('refArticulo');
+  const a = db.articulos.find(function(x){ return String(x.id)===sel.value; });
+  if(a){
+    if(!document.getElementById('refDescripcion').value.trim()) document.getElementById('refDescripcion').value = a.nombre;
+    if(!document.getElementById('refReferencia').value.trim()) document.getElementById('refReferencia').value = a.nombre;
+  }
+}
+function guardarRef(){
+  const codigo = refEditando;
+  const referencia = document.getElementById('refReferencia').value.trim();
+  const descripcion = document.getElementById('refDescripcion').value.trim();
+  let articulo_id = null;
+  if(db.tipo==='EPI'){ const v = document.getElementById('refArticulo').value; if(v && v!=='otros') articulo_id = parseInt(v,10); }
+  if(!referencia && !descripcion){ toast('Pon la referencia o una descripción'); return; }
+  db.catalogos[db.tipo][codigo] = { referencia, descripcion, articulo_id };
+  // Aplicar a todos los inventarios de este tipo donde esté ese código
+  invsDeTipo(db.tipo).forEach(function(id){
+    const items = db.inventarios[id].items;
+    if(tiene(items, codigo)){ items[codigo].referencia = referencia; items[codigo].descripcion = descripcion; items[codigo].articulo_id = articulo_id; }
+  });
+  // Encolar para la intranet (una sola entrada por código: la última manda)
+  db.cola = db.cola.filter(function(c){ return !(c.tipo==='aprender' && c.body.tipo===db.tipo && c.body.codigo===codigo); });
+  db.cola.push({ tipo:'aprender', body:{ tipo:db.tipo, codigo, referencia, descripcion, articulo_id } });
+  guardar(); cerrar('mRef'); render(); pintarSync();
+  if(tiene(inv().items, codigo)) mostrarUltima(inv().items[codigo], inv().items[codigo].cantidad, 0);
+  toast('Aprendido: '+codigo+' → '+(referencia||descripcion));
+  if(db.token) vaciarCola().then(pintarSync).catch(function(){ pintarSync(); });
+}
+
 /* ============ CONTAR ============ */
-function registrar(refRaw, delta){
-  const ref = String(refRaw).trim();
-  if(!ref) return;
+function registrar(codigoRaw, delta){
+  const codigo = String(codigoRaw).trim();
+  if(!codigo) return;
+  if(inv().enviado){ toast('Este inventario ya se envió. Crea uno nuevo (☰ → Nuevo).'); return; }
   delta = delta || 1;
   const items = inv().items;
-  const it = tiene(items, ref) ? items[ref] : { ref, cantidad:0, primera:ahora(), lecturas:0 };
+  let it;
+  if(tiene(items, codigo)) it = items[codigo];
+  else {
+    const r = refDe(codigo);
+    it = { codigo, cantidad:0, primera:ahora(), lecturas:0, referencia:r?r.referencia:'', descripcion:r?r.descripcion:'', articulo_id:r?r.articulo_id:null };
+  }
   it.cantidad += delta;
   it.ultima = ahora();
   it.lecturas = (it.lecturas||0) + (delta>0?1:0);
-  if(it.cantidad <= 0){ delete items[ref]; }
-  else { items[ref] = it; }
-  inv().historial.push({ ref, delta, ts:ahora() });
+  if(it.cantidad <= 0){ delete items[codigo]; } else { items[codigo] = it; }
+  inv().historial.push({ ref:codigo, delta, ts:ahora() });
   if(inv().historial.length > 5000) inv().historial.shift();
   inv().actualizado = ahora();
   const guardado = guardar();
   autosnap();
-  mostrarUltima(ref, tiene(items, ref) ? items[ref].cantidad : 0, delta);
+  mostrarUltima(it, tiene(items, codigo) ? items[codigo].cantidad : 0, delta);
   render();
-  if(guardado) feedback(); else toast('⚠ NO SE HA PODIDO GUARDAR');
+  if(guardado) feedback(!it.referencia); else toast('⚠ NO SE HA PODIDO GUARDAR');
 }
-
 function deshacer(){
+  if(inv().enviado){ toast('Inventario ya enviado'); return; }
   const h = inv().historial;
   if(!h.length){ toast('Nada que deshacer'); return; }
   const ult = h.pop();
@@ -310,7 +641,8 @@ function deshacer(){
     items[ult.ref].cantidad -= ult.delta;
     if(items[ult.ref].cantidad <= 0) delete items[ult.ref];
   } else if(ult.delta < 0){
-    items[ult.ref] = { ref:ult.ref, cantidad:-ult.delta, primera:ahora(), ultima:ahora(), lecturas:1 };
+    const r = refDe(ult.ref);
+    items[ult.ref] = { codigo:ult.ref, cantidad:-ult.delta, primera:ahora(), ultima:ahora(), lecturas:1, referencia:r?r.referencia:'', descripcion:r?r.descripcion:'' };
   }
   inv().actualizado = ahora();
   guardar(); render();
@@ -319,52 +651,50 @@ function deshacer(){
 
 /* ============ ACCIONES UI ============ */
 function togglePausa(){
+  if(inv().enviado) return;
   inv().estado = inv().estado === 'activo' ? 'pausado' : 'activo';
   guardar(); pintarEstado();
   if(inv().estado === 'activo') foco();
 }
 function pintarEstado(){
-  const act = inv().estado === 'activo';
-  document.getElementById('pillEstado').className = 'pill ' + inv().estado;
-  document.getElementById('pillEstado').textContent = act ? 'ACTIVO' : 'PAUSADO';
-  document.getElementById('dot').className = 'dot ' + inv().estado;
-  document.getElementById('txtEstado').textContent = act ? 'Escuchando el lector…' : 'En pausa (pulsa Reanudar)';
+  const enviado = !!inv().enviado;
+  const act = !enviado && inv().estado === 'activo';
+  const estado = enviado ? 'enviado' : inv().estado;
+  document.getElementById('pillEstado').className = 'pill ' + estado;
+  document.getElementById('pillEstado').textContent = enviado ? 'ENVIADO' : (act ? 'ACTIVO' : 'PAUSADO');
+  document.getElementById('dot').className = 'dot ' + estado;
+  document.getElementById('txtEstado').textContent = enviado ? 'Enviado a la intranet (solo lectura)' : (act ? 'Escuchando el lector…' : 'En pausa (pulsa Reanudar)');
   const box = document.getElementById('scanBox');
   box.disabled = !act; box.value='';
   const b = document.getElementById('btnPausa');
   b.textContent = act ? '⏸ Pausar' : '▶ Reanudar';
   b.className = 'btn ' + (act ? 'naranja' : 'verde');
+  b.disabled = enviado;
+  document.getElementById('btnBorrador').disabled = enviado;
+  document.getElementById('btnEnviar').disabled = enviado;
+  pintarSync();
 }
-
 function crearNuevo(){
-  const nombre = (document.getElementById('nuevoNombre').value || '').trim() || ('Inventario ' + hoyCorto());
+  const nombre = (document.getElementById('nuevoNombre').value || '').trim() || (TIPOS[db.tipo] + ' ' + hoyCorto());
   crearInventario(nombre);
   document.getElementById('nuevoNombre').value='';
   cerrar('mNuevo'); refrescarTodo();
   toast('Nuevo inventario creado');
 }
-
 function anadirManual(){
   const ref = document.getElementById('manRef').value;
   const qty = parseInt(document.getElementById('manQty').value,10);
-  if(!ref.trim() || !(qty>=1)){ toast('Pon una referencia y una cantidad de 1 o más'); return; }
+  if(!ref.trim() || !(qty>=1)){ toast('Pon un código y una cantidad de 1 o más'); return; }
   registrar(ref, qty);
   document.getElementById('manRef').value=''; document.getElementById('manQty').value='1';
   cerrar('mManual'); foco();
 }
-
-function cambiarInventario(id){
-  db.actual = id; guardar(); cerrar('mInventarios'); refrescarTodo();
-}
+function cambiarInventario(id){ db.actual[db.tipo] = id; guardar(); cerrar('mInventarios'); refrescarTodo(); }
 function borrarInventario(id, ev){
   ev.stopPropagation();
-  if(!confirm('¿Borrar este inventario? No se puede recuperar.')) return;
+  if(!confirm('¿Borrar este inventario de la PDA? No se puede recuperar.' + (db.inventarios[id].enviado ? '' : '\n(Si no lo has enviado, se pierde.)'))) return;
   delete db.inventarios[id];
-  if(db.actual === id){
-    const ids = Object.keys(db.inventarios);
-    db.actual = ids.length ? ids[0] : null;
-    if(!db.actual) crearInventario('Inventario ' + hoyCorto());
-  }
+  if(db.actual[db.tipo] === id){ delete db.actual[db.tipo]; asegurarInventario(); }
   guardar(); pintarListaInv(); refrescarTodo();
 }
 function renombrar(){
@@ -372,31 +702,70 @@ function renombrar(){
   if(n && n.trim()){ inv().nombre = n.trim(); inv().actualizado=ahora(); guardar(); refrescarTodo(); }
 }
 
+/* ============ BORRADOR Y ENVÍO A LA INTRANET ============ */
+function cuerpoInventario(estado, comentario){
+  const items = Object.values(inv().items).map(function(it){
+    return { codigo:it.codigo, referencia:it.referencia||'', descripcion:it.descripcion||'', cantidad:it.cantidad, primera:it.primera, ultima:it.ultima };
+  });
+  return { tipo:db.tipo, dispositivo_id:inv().id, nombre:inv().nombre, estado, comentario:comentario||'', items };
+}
+async function guardarBorrador(){
+  if(!Object.keys(inv().items).length){ toast('No hay nada que guardar'); return; }
+  if(!db.token){ toast('Entra en la intranet para guardar el borrador'); mostrar('pLogin'); return; }
+  autosnap(true);
+  try{
+    const j = await api('/inventarios', cuerpoInventario('BORRADOR'));
+    inv().borradorEn = ahora(); guardar();
+    toast('Borrador guardado en la intranet ('+j.unidades+' uds'+(j.sin_referencia?', '+j.sin_referencia+' sin ref.':'')+')');
+  }catch(e){ toast('No se pudo guardar: '+e.message); }
+}
+function abrirEnviar(){
+  const items = Object.values(inv().items);
+  if(!items.length){ toast('No hay nada que enviar'); return; }
+  if(!db.token){ toast('Entra en la intranet para enviar'); mostrar('pLogin'); return; }
+  let uds = 0, sinRef = 0; items.forEach(function(i){ uds += i.cantidad; if(!i.referencia) sinRef++; });
+  document.getElementById('envResumen').innerHTML = '<b>'+escapar(inv().nombre)+'</b> · '+TIPOS[db.tipo]+'<br>'+uds+' unidades · '+items.length+' referencias';
+  document.getElementById('envAviso').innerHTML = sinRef ? '<b style="color:var(--rojo)">'+sinRef+' código'+(sinRef>1?'s':'')+' sin referencia.</b> Puedes enviarlo igual y ponerlas luego en la intranet.' : 'Todas las lecturas tienen referencia.';
+  document.getElementById('envComentario').value = '';
+  abrir('mEnviar');
+}
+async function enviarDefinitivo(){
+  const btn = document.getElementById('btnEnviarOk'); btn.disabled = true;
+  autosnap(true);
+  try{
+    const j = await api('/inventarios', cuerpoInventario('ENVIADO', document.getElementById('envComentario').value.trim()));
+    inv().enviado = true; inv().enviadoEn = ahora(); inv().intranetId = j.id; inv().estado = 'pausado'; guardar();
+    cerrar('mEnviar'); refrescarTodo();
+    toast('Enviado a la intranet ✔');
+  }catch(e){ toast('No se pudo enviar: '+e.message); }
+  finally{ btn.disabled = false; }
+}
+
 /* ============ EXPORTAR A EXCEL (.xlsx) ============ */
 function exportar(){
   const items = Object.values(inv().items);
   if(!items.length){ toast('No hay nada que exportar'); return; }
-  autosnap(true);   // guarda copia de seguridad del estado que se exporta
-  items.sort((a,b)=> a.ref.localeCompare(b.ref, 'es', {numeric:true}));
-  let total=0;
-  const filas = [['Referencia','Cantidad','Primera lectura','Ultima lectura']];
-  items.forEach(it=>{ total += it.cantidad;
-    filas.push([it.ref, it.cantidad, fechaLegible(it.primera), fechaLegible(it.ultima)]); });
-  filas.push(['','','','']);
-  filas.push(['TOTAL UNIDADES', total, '', '']);
-  filas.push(['REFERENCIAS DISTINTAS', items.length, '', '']);
-
+  autosnap(true);
+  items.sort(function(a,b){ return (a.referencia||a.codigo).localeCompare(b.referencia||b.codigo, 'es', {numeric:true}); });
+  let total=0, sinRef=0;
+  const filas = [[TIPOS[db.tipo]+' · '+inv().nombre, '', '', '', '', ''],
+                 [(db.usuario?db.usuario.nombre:'')+' · '+fechaLegible(ahora()), '', '', '', '', ''], ['','','','','',''],
+                 ['Codigo leido','Referencia','Descripcion','Cantidad','Primera lectura','Ultima lectura']];
+  items.forEach(function(it){ total += it.cantidad; if(!it.referencia) sinRef++;
+    filas.push([it.codigo, it.referencia || 'SIN REFERENCIA', it.descripcion||'', it.cantidad, fechaLegible(it.primera), fechaLegible(it.ultima)]); });
+  filas.push(['','','','','','']);
+  filas.push(['TOTAL UNIDADES', '', '', total, '', '']);
+  filas.push(['REFERENCIAS DISTINTAS', '', '', items.length, '', '']);
+  filas.push(['SIN REFERENCIA', '', '', sinRef, '', '']);
   const ws = XLSX.utils.aoa_to_sheet(filas);
-  // La columna Referencia SIEMPRE como texto: así no se pierden ceros a la izquierda ni se rompen códigos largos.
   const rango = XLSX.utils.decode_range(ws['!ref']);
   for(let r=rango.s.r; r<=rango.e.r; r++){
-    const c = ws[XLSX.utils.encode_cell({r:r, c:0})];
-    if(c){ c.t='s'; c.v=String(c.v); }
+    for(const c of [0,1]){ const cel = ws[XLSX.utils.encode_cell({r:r, c:c})]; if(cel){ cel.t='s'; cel.v=String(cel.v); } }
   }
-  ws['!cols'] = [{wch:26},{wch:10},{wch:20},{wch:20}];
+  ws['!cols'] = [{wch:22},{wch:22},{wch:34},{wch:10},{wch:18},{wch:18}];
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Inventario');
-  const nombre = 'inventario_'+limpiar(inv().nombre)+'_'+selloFecha()+'.xlsx';
+  const nombre = 'inventario_'+db.tipo.toLowerCase()+'_'+limpiar(inv().nombre)+'_'+selloFecha()+'.xlsx';
   const b64 = XLSX.write(wb, { bookType:'xlsx', type:'base64' });
   guardarArchivo(b64, nombre);
 }
@@ -407,18 +776,16 @@ function selloFecha(){
     +'_'+String(d.getHours()).padStart(2,'0')+String(d.getMinutes()).padStart(2,'0');
 }
 async function guardarArchivo(b64, nombre){
-  // En el APK (Capacitor): el enum Directory NO existe en el objeto global -> se pasa el valor como texto.
   if(window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Filesystem){
     const Filesystem = Capacitor.Plugins.Filesystem;
     const Share = Capacitor.Plugins.Share;
-    const carpetas = ['EXTERNAL','CACHE','DATA'];   // carpetas propias de la app, sin pedir permisos
+    const carpetas = ['EXTERNAL','CACHE','DATA'];
     let usado = null, ultimoError = null;
     for(let i=0;i<carpetas.length;i++){
       try{ await Filesystem.writeFile({ path:nombre, data:b64, directory:carpetas[i], recursive:true }); usado = carpetas[i]; break; }
       catch(e){ ultimoError = e; }
     }
     if(!usado){ alert('No se pudo guardar el Excel: '+((ultimoError && ultimoError.message) || ultimoError)); return; }
-    // Abrir el menú de compartir para enviarlo por correo / Drive / WhatsApp / Bluetooth, etc.
     try{
       const uri = await Filesystem.getUri({ path:nombre, directory:usado });
       if(Share && Share.share){
@@ -426,13 +793,12 @@ async function guardarArchivo(b64, nombre){
         toast('Excel listo — elige dónde enviarlo');
         return;
       }
-    }catch(e){ /* si compartir falla, el archivo ya quedó guardado en el aparato */ }
+    }catch(e){}
     toast('Excel guardado en el aparato: '+nombre);
     return;
   }
-  // En navegador: descarga normal.
   try{
-    const bin = Uint8Array.from(atob(b64), c=>c.charCodeAt(0));
+    const bin = Uint8Array.from(atob(b64), function(c){ return c.charCodeAt(0); });
     const blob = new Blob([bin], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = nombre;
@@ -443,21 +809,24 @@ async function guardarArchivo(b64, nombre){
 
 /* ============ RENDER ============ */
 function refrescarTodo(){
-  document.getElementById('nombreInv').textContent = inv().nombre;
+  document.getElementById('nombreInv').innerHTML = escapar(inv().nombre) + '<small id="tipoInv">'+TIPOS[db.tipo]+(db.usuario ? ' · '+escapar(db.usuario.nombre.split(' ')[0]) : '')+'</small>';
+  document.getElementById('cabecera').className = db.tipo==='EPI' ? 'epi' : '';
+  document.getElementById('totales').className = 'totales' + (db.tipo==='EPI' ? ' epi' : '');
   document.getElementById('ultima').className = 'ultima vacia';
   document.getElementById('ultima').textContent = 'Aún no se ha leído ningún código';
   pintarEstado(); render(); foco();
 }
 function render(){
   const items = Object.values(inv().items);
-  let unidades = 0; items.forEach(i=> unidades += i.cantidad);
+  let unidades = 0, sinRef = 0; items.forEach(function(i){ unidades += i.cantidad; if(!i.referencia) sinRef++; });
   document.getElementById('tUnidades').textContent = unidades;
   document.getElementById('tRefs').textContent = items.length;
+  document.getElementById('tSinRef').textContent = sinRef;
 
   const q = (document.getElementById('buscar').value||'').trim().toLowerCase();
   let vis = items;
-  if(q) vis = items.filter(i=> i.ref.toLowerCase().includes(q));
-  vis.sort((a,b)=> (b.ultima||'').localeCompare(a.ultima||''));
+  if(q) vis = items.filter(function(i){ return i.codigo.toLowerCase().includes(q) || (i.referencia||'').toLowerCase().includes(q) || (i.descripcion||'').toLowerCase().includes(q); });
+  vis.sort(function(a,b){ return (b.ultima||'').localeCompare(a.ultima||''); });
 
   const cont = document.getElementById('lista');
   if(!vis.length){
@@ -465,65 +834,70 @@ function render(){
     return;
   }
   const MAX_FILAS = 200;
-  const totalVis = vis.length;
-  const recorte = totalVis > MAX_FILAS ? vis.slice(0, MAX_FILAS) : vis;
+  const recorte = vis.length > MAX_FILAS ? vis.slice(0, MAX_FILAS) : vis;
+  const bloqueado = !!inv().enviado;
   let html = '<table><thead><tr><th>Referencia</th><th style="text-align:center">Cant.</th><th></th></tr></thead><tbody>';
-  recorte.forEach(it=>{
-    const r = escapar(it.ref);
-    html += '<tr><td><div class="fila" data-ref="'+r+'">'
-      + '<div class="info"><div class="rref">'+r+'</div>'
-      + '<div class="sub">últ. '+fechaLegible(it.ultima)+'</div></div>'
+  recorte.forEach(function(it){
+    const cod = escapar(it.codigo);
+    const tieneRef = !!it.referencia;
+    const titulo = tieneRef ? escapar(it.referencia) : 'SIN REFERENCIA';
+    const sub = (tieneRef ? (it.descripcion ? escapar(it.descripcion)+' · ' : '') + 'código '+cod : 'código '+cod) + ' · últ. '+fechaLegible(it.ultima).slice(11);
+    html += '<tr><td><div class="fila" data-ref="'+cod+'">'
+      + '<div class="info"><div class="rref'+(tieneRef?'':' sinref')+'">'+titulo+'</div>'
+      + '<div class="sub">'+sub+'</div></div>'
       + '<div class="num">'+it.cantidad+'</div>'
-      + '<button class="mini menos" data-act="menos" aria-label="menos">−</button>'
+      + '<button class="mini edit'+(tieneRef?'':' sinref')+'" data-act="ref" aria-label="referencia">✎</button>'
+      + (bloqueado ? '' : '<button class="mini menos" data-act="menos" aria-label="menos">−</button>'
       + '<button class="mini mas" data-act="mas" aria-label="mas">+</button>'
-      + '<button class="mini del" data-act="del" aria-label="borrar">🗑</button>'
+      + '<button class="mini del" data-act="del" aria-label="borrar">🗑</button>')
       + '</div></td></tr>';
   });
   html += '</tbody></table>';
-  if(totalVis > MAX_FILAS){
-    html += '<div style="text-align:center;color:var(--txt2);font-size:12px;padding:10px">'
-      + 'Mostrando las '+MAX_FILAS+' más recientes de '+totalVis+' referencias. Usa el 🔍 buscador para encontrar cualquiera.</div>';
+  if(vis.length > MAX_FILAS){
+    html += '<div style="text-align:center;color:var(--txt2);font-size:12px;padding:10px">Mostrando las '+MAX_FILAS+' más recientes de '+vis.length+'. Usa el 🔍 buscador.</div>';
   }
   cont.innerHTML = html;
 }
-// Delegación de clics: nada de onclick con la referencia dentro (evita romper/inyectar con códigos raros)
 document.getElementById('lista').addEventListener('click', function(e){
   const btn = e.target.closest('[data-act]'); if(!btn) return;
   const fila = btn.closest('.fila'); if(!fila) return;
-  const ref = fila.getAttribute('data-ref');   // el DOM ya lo devuelve decodificado
+  const ref = fila.getAttribute('data-ref');
   const act = btn.getAttribute('data-act');
   if(act==='mas') registrar(ref, 1);
   else if(act==='menos') registrar(ref, -1);
   else if(act==='del') borrarRef(ref);
+  else if(act==='ref') abrirRef(ref);
 });
 function borrarRef(ref){
   const items = inv().items;
   if(!tiene(items, ref)) return;
-  if(!confirm('¿Borrar la referencia '+ref+'?')) return;
+  if(!confirm('¿Quitar del recuento el código '+ref+'?')) return;
   inv().historial.push({ ref, delta:-items[ref].cantidad, ts:ahora() });
   delete items[ref]; inv().actualizado=ahora(); guardar(); render();
 }
-function mostrarUltima(ref, cant, delta){
+function mostrarUltima(it, cant, delta){
   const el = document.getElementById('ultima');
-  el.className = 'ultima';
-  el.innerHTML = '<div class="ref">'+escapar(ref)+'<small>'+(delta>0?'+'+delta:''+delta)+' · leído ahora</small></div>'
+  el.className = 'ultima' + (it.referencia ? '' : ' sinref');
+  el.innerHTML = '<div class="ref"><div class="nom">'+(it.referencia ? escapar(it.referencia) : '¿Qué es? Sin referencia')+'</div>'
+    + '<div class="cod">'+escapar(it.codigo)+(it.descripcion ? ' · '+escapar(it.descripcion) : '')+'</div>'
+    + '<small>'+(delta>0?'+'+delta:''+delta)+' · leído ahora'+(it.referencia ? '' : ' · pulsa ✎ para ponerla')+'</small></div>'
     + '<div class="qty">'+cant+'</div>';
 }
 function pintarListaInv(){
   const cont = document.getElementById('listaInv');
-  const ids = Object.keys(db.inventarios);
+  document.getElementById('tituloInventarios').textContent = 'Mis inventarios de '+TIPOS[db.tipo];
+  const ids = invsDeTipo(db.tipo).sort(function(a,b){ return (db.inventarios[b].actualizado||'').localeCompare(db.inventarios[a].actualizado||''); });
   cont.innerHTML = ids.map(function(id){
     const v = db.inventarios[id];
-    const u = Object.values(v.items).reduce((s,i)=>s+i.cantidad,0);
+    const u = Object.values(v.items).reduce(function(s,i){ return s+i.cantidad; },0);
     const refs = Object.keys(v.items).length;
-    const actual = id===db.actual;
+    const actual = id===db.actual[db.tipo];
     return '<div class="item-inv '+(actual?'actual':'')+'" data-inv="'+escapar(id)+'">'
-      + '<div class="info"><div class="nom">'+escapar(v.nombre)+(actual?' ✔':'')+'</div>'
-      + '<div class="meta">'+u+' uds · '+refs+' refs · '+fechaLegible(v.actualizado)+'</div></div>'
+      + '<div class="info"><div class="nom">'+escapar(v.nombre)+(actual?' ✔':'')+(v.enviado?' <span class="pill enviado" style="font-size:10px">ENVIADO</span>':'')+'</div>'
+      + '<div class="meta">'+u+' uds · '+refs+' refs · '+fechaLegible(v.actualizado)+(v.borradorEn && !v.enviado ? ' · borrador en intranet' : '')+'</div></div>'
       + '<button class="mini del" data-delinv="'+escapar(id)+'" aria-label="borrar">🗑</button></div>';
-  }).join('');
+  }).join('') || '<div class="meta" style="font-size:12px;color:var(--txt2)">No hay inventarios de este tipo.</div>';
 }
-// Delegación de clics en la lista de inventarios
 document.getElementById('listaInv').addEventListener('click', function(e){
   const del = e.target.closest('[data-delinv]');
   if(del){ borrarInventario(del.getAttribute('data-delinv'), e); return; }
@@ -531,14 +905,11 @@ document.getElementById('listaInv').addEventListener('click', function(e){
   if(item) cambiarInventario(item.getAttribute('data-inv'));
 });
 
-/* ============ COPIAS DE SEGURIDAD AUTOMÁTICAS (las 2 últimas) ============ */
+/* ============ COPIAS DE SEGURIDAD AUTOMÁTICAS ============ */
 function pintarAutosnaps(){
   const cont = document.getElementById('listaSnaps');
   const snaps = leerSnaps();
-  if(!snaps.length){
-    cont.innerHTML = '<div style="font-size:12px;color:var(--txt2)">Aún no hay copias. Se guardan solas cada pocas lecturas y al exportar.</div>';
-    return;
-  }
+  if(!snaps.length){ cont.innerHTML = '<div style="font-size:12px;color:var(--txt2)">Aún no hay copias. Se guardan solas cada pocas lecturas y al exportar o enviar.</div>'; return; }
   cont.innerHTML = snaps.map(function(s, i){ return {s:s, i:i}; }).reverse().map(function(o){
     const s = o.s;
     const u = Object.values((s.inventario&&s.inventario.items)||{}).reduce(function(a,it){return a+it.cantidad;},0);
@@ -557,82 +928,73 @@ function restaurarSnap(i){
   if(!s || !s.inventario){ toast('Copia no disponible'); return; }
   if(!confirm('¿Restaurar esta copia como un inventario nuevo?')) return;
   const id = idNuevo();
-  const limpio = Object.create(null); const src = s.inventario.items || {};
-  Object.keys(src).forEach(function(rk){ limpio[rk] = src[rk]; });
-  db.inventarios[id] = { id:id, nombre:(s.nombre||'Recuperado')+' (recuperado)',
-    creado:ahora(), actualizado:ahora(), estado:'activo', items:limpio,
+  db.inventarios[id] = { id:id, tipo:db.tipo, nombre:(s.nombre||'Recuperado')+' (recuperado)',
+    creado:ahora(), actualizado:ahora(), estado:'activo', enviado:false, items:limpiarItems(s.inventario.items),
     historial:Array.isArray(s.inventario.historial)?s.inventario.historial:[] };
-  db.actual = id; guardar(); cerrar('mInventarios'); refrescarTodo();
+  db.actual[db.tipo] = id; guardar(); cerrar('mInventarios'); refrescarTodo();
   toast('Copia restaurada como inventario nuevo');
 }
 
 /* ============ LECTOR (modo teclado) ============ */
 function foco(){
   const box = document.getElementById('scanBox');
-  if(inv().estado!=='activo' || hayModalAbierto()) return;
+  if(!inv() || inv().enviado || inv().estado!=='activo' || hayModalAbierto()) return;
   setTimeout(function(){
-    if(inv().estado!=='activo' || hayModalAbierto()) return;
+    if(!inv() || inv().enviado || inv().estado!=='activo' || hayModalAbierto()) return;
     const a = document.activeElement;
-    // No robar el foco si el usuario está escribiendo en el buscador o en otro campo
     if(a && a!==box && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
     try{ box.focus(); }catch(e){}
   }, 30);
 }
 function hayModalAbierto(){ return !!document.querySelector('.overlay.abierto'); }
-
 const scanBox = document.getElementById('scanBox');
 let scanTimer = null;
 function comprometerLectura(){
   if(scanTimer){ clearTimeout(scanTimer); scanTimer = null; }
-  // Ignorar lecturas si estamos en pausa o con un diálogo abierto (no se cuentan donde no toca)
-  if(inv().estado!=='activo' || hayModalAbierto()){ scanBox.value=''; return; }
+  if(!inv() || inv().enviado || inv().estado!=='activo' || hayModalAbierto()){ scanBox.value=''; return; }
   const v = scanBox.value.trim();
   scanBox.value = '';
   if(v) registrar(v, 1);
 }
-scanBox.addEventListener('keydown', function(e){
-  if(e.key === 'Enter'){ e.preventDefault(); comprometerLectura(); }
-});
-// Respaldo: si el lector NO manda Enter (o entra vía teclado del sistema/IME),
-// cerramos la lectura al dejar de llegar caracteres (~140 ms). Solo aplica a este campo (solo escáner).
-scanBox.addEventListener('input', function(){
-  if(scanTimer) clearTimeout(scanTimer);
-  scanTimer = setTimeout(comprometerLectura, 140);
-});
+scanBox.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); comprometerLectura(); } });
+scanBox.addEventListener('input', function(){ if(scanTimer) clearTimeout(scanTimer); scanTimer = setTimeout(comprometerLectura, 140); });
 scanBox.addEventListener('blur', function(){ foco(); });
-// Reanuda el foco si el operario toca una zona vacía de la pantalla
-document.body.addEventListener('click', function(e){
+document.getElementById('pConteo').addEventListener('click', function(e){
   if(e.target.closest('.modal') || e.target.closest('input') || e.target.closest('button')) return;
   foco();
 });
+document.getElementById('logPass').addEventListener('keydown', function(e){ if(e.key==='Enter') entrar(); });
 
 /* ============ FEEDBACK (pitido + vibración) ============ */
 let audioCtx = null;
-function feedback(){
-  try{ if(navigator.vibrate) navigator.vibrate(35); }catch(e){}
+function feedback(aviso){
+  try{ if(navigator.vibrate) navigator.vibrate(aviso ? [40,60,40] : 35); }catch(e){}
   try{
     audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
     const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-    o.frequency.value = 880; o.connect(g); g.connect(audioCtx.destination);
+    o.frequency.value = aviso ? 440 : 880; o.connect(g); g.connect(audioCtx.destination);
     g.gain.setValueAtTime(.15, audioCtx.currentTime);
-    g.gain.exponentialRampToValueAtTime(.001, audioCtx.currentTime+.12);
-    o.start(); o.stop(audioCtx.currentTime+.12);
+    g.gain.exponentialRampToValueAtTime(.001, audioCtx.currentTime+(aviso?.25:.12));
+    o.start(); o.stop(audioCtx.currentTime+(aviso?.25:.12));
   }catch(e){}
 }
 
 /* ============ UTILES ============ */
 function escapar(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
-function abrir(id){ document.getElementById(id).classList.add('abierto');
-  if(id==='mInventarios'){ pintarListaInv(); pintarAutosnaps(); } }
+function abrir(id){ document.getElementById(id).classList.add('abierto'); if(id==='mInventarios'){ pintarListaInv(); pintarAutosnaps(); } }
 function cerrar(id){ document.getElementById(id).classList.remove('abierto'); foco(); }
 let tToast;
 function toast(msg){
   const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('ver');
-  clearTimeout(tToast); tToast = setTimeout(function(){ t.classList.remove('ver'); }, 1800);
+  clearTimeout(tToast); tToast = setTimeout(function(){ t.classList.remove('ver'); }, 2200);
 }
 document.getElementById('nombreInv').addEventListener('dblclick', renombrar);
 
 /* ============ ARRANQUE ============ */
 cargar();
-refrescarTodo();
+document.getElementById('logServidor').value = db.servidor;
+if(db.token || db.sinConexion) irInicio(); else mostrar('pLogin');
+if(db.token) sincronizarTodo().then(irInicio).catch(function(){});
 </script>
+</body>
+</html>
