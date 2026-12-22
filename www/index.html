@@ -56,6 +56,26 @@
   .ultima.sinref .nom{color:var(--rojo)}
   .acciones{display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:10px 12px; flex-shrink:0}
   .acciones.tres{grid-template-columns:1fr 1fr 1fr}
+  /* Familia y ubicación (contexto de cada lectura) */
+  .contexto{display:grid; grid-template-columns:2fr 3fr; gap:8px; padding:8px 12px 6px; background:var(--blanco); flex-shrink:0}
+  .contexto.sin-familia{grid-template-columns:1fr}
+  .contexto label{display:block; font-size:11px; font-weight:700; color:var(--txt2); text-transform:uppercase; letter-spacing:.03em; margin-bottom:3px}
+  .contexto select, .contexto input{width:100%; box-sizing:border-box; font-size:16px; font-weight:700; padding:9px 10px; border:2px solid var(--linea); border-radius:10px; background:#fff; color:var(--txt)}
+  .ubi-wrap{position:relative}
+  .ubi-wrap input{padding-right:38px}
+  .ubi-wrap input.fija{border-color:var(--verde); background:#eefaf2}
+  .ubi-x{position:absolute; right:2px; top:50%; transform:translateY(-50%); border:0; background:none; font-size:18px; color:var(--txt2); padding:6px 10px}
+  .sugerencias{position:absolute; left:0; right:0; top:100%; z-index:30; background:#fff; border:1px solid var(--linea); border-radius:10px; box-shadow:0 8px 24px rgba(0,0,0,.18); max-height:230px; overflow-y:auto; display:none}
+  .sugerencias.ver{display:block}
+  .sugerencias div{padding:11px 12px; font-size:15px; font-weight:600; border-bottom:1px solid var(--gris2)}
+  .sugerencias div:last-child{border-bottom:0}
+  .sugerencias div.nueva{color:var(--verde2); background:#eefaf2}
+  .sugerencias div.vacia{color:var(--txt2); font-weight:500}
+  .banner-ubi{display:none; background:#fff3cd; color:#7a4b00; border-top:1px solid #ffd666; border-bottom:1px solid #ffd666; padding:7px 12px; font-weight:800; font-size:13px; text-align:center; flex-shrink:0}
+  .banner-ubi.ver{display:block}
+  .banner-ubi.flash{animation:flashubi .35s 3}
+  @keyframes flashubi{0%,100%{background:#fff3cd;color:#7a4b00}50%{background:#c0392b;color:#fff}}
+  .sub .sinubi{color:var(--rojo); font-weight:700}
   .btn{border:0; border-radius:10px; padding:14px 8px; font-size:14px; font-weight:700;
     color:#fff; display:flex; align-items:center; justify-content:center; gap:6px}
   .btn.verde{background:var(--verde)} .btn.naranja{background:var(--naranja)}
@@ -187,6 +207,22 @@
   <div class="alerta"><b id="tSinRef">0</b><span>sin referencia</span></div>
 </div>
 
+<div class="contexto" id="contexto">
+  <div id="campoFamilia">
+    <label>Familia</label>
+    <select id="selFamilia" onchange="cambioFamilia()"></select>
+  </div>
+  <div>
+    <label>Ubicación</label>
+    <div class="ubi-wrap">
+      <input id="ubiInput" placeholder="Escribe o elige la ubicación…" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false">
+      <button class="ubi-x" id="ubiLimpiar" onclick="limpiarUbicacion()" title="Quitar la ubicación">✕</button>
+      <div class="sugerencias" id="ubiSug"></div>
+    </div>
+  </div>
+</div>
+<div class="banner-ubi" id="bannerUbi">⚠ SIN UBICACIÓN: escribe o elige una arriba antes de leer</div>
+
 <div class="scan">
   <div class="estado"><span class="dot activo" id="dot"></span><span id="txtEstado">Escuchando el lector…</span>
     <button class="sync" id="txtSync" onclick="sincronizar(true)" style="background:none;border:0;padding:0"></button></div>
@@ -300,11 +336,12 @@
     <h2>Cómo usarlo</h2>
     <p><b>1. Entrar.</b> Con tu correo y contraseña de la intranet. Si no hay cobertura puedes seguir sin conectar: cuentas y sacas Excel, y envías cuando vuelva.</p>
     <p><b>2. Elegir.</b> <b>Materiales</b> (recambios y material de almacén) o <b>EPI</b>. Son inventarios separados.</p>
-    <p><b>3. Contar.</b> Dispara el láser. Cada lectura suma 1. Si el código ya está aprendido sale su referencia y sigue.</p>
-    <p><b>4. Pieza nueva.</b> La primera vez que se lee un código que nadie ha aprendido, la app se para y te pide confirmar o corregir la referencia y la descripción. Con <b>OK, contar</b> se cuenta y queda aprendido en la PDA y en la intranet: a partir de ahí se lee directo. Para corregir más tarde, el lápiz ✎ de la fila.</p>
-    <p><b>5. Terminar.</b> <b>Excel</b> genera el fichero y abre compartir. <b>Guardar borrador</b> lo sube a la intranet sin cerrarlo. <b>Enviar a la intranet</b> lo deja como definitivo.</p>
+    <p><b>3. Familia y ubicación.</b> Arriba eliges la <b>familia</b> (Toyota por defecto; se queda la última) y la <b>ubicación</b>: escribe y elige una de las que salen, o pulsa <b>Guardar nueva ubicación</b>. Se quedan fijas hasta que las cambies y cada lectura se apunta con ellas. Si lees sin ubicación se cuenta igual, pero con aviso.</p>
+    <p><b>4. Contar.</b> Dispara el láser. Cada lectura suma 1. Si el código ya está aprendido sale su referencia y sigue. La misma pieza en dos ubicaciones son dos líneas.</p>
+    <p><b>5. Pieza nueva.</b> La primera vez que se lee un código que nadie ha aprendido, la app se para y te pide confirmar o corregir la referencia y la descripción. Con <b>OK, contar</b> se cuenta y queda aprendido en la PDA y en la intranet: a partir de ahí se lee directo. Para corregir más tarde, el lápiz ✎ de la fila.</p>
+    <p><b>6. Terminar.</b> <b>Excel</b> genera el fichero y abre compartir. <b>Guardar borrador</b> lo sube a la intranet sin cerrarlo. <b>Enviar a la intranet</b> lo deja como definitivo.</p>
     <p><b>Lector.</b> En el Datalogic, escáner en modo teclado (keyboard wedge) con Enter al final: <code>Datalogic Settings → Wedge → Keyboard wedge</code>.</p>
-    <p style="color:var(--txt2); font-size:12px; text-align:center">Inventario MSerrano · versión 1.2</p>
+    <p style="color:var(--txt2); font-size:12px; text-align:center">Inventario MSerrano · versión 1.3</p>
     <div class="modal-btns"><button class="btn azul" onclick="cerrar('mAyuda')">Entendido</button></div>
   </div>
 </div>
@@ -318,6 +355,11 @@ const KEY = 'inv_datalogic_v2';
 const KEY_V1 = 'inv_datalogic_v1';
 const SNAP_KEY = 'inv_datalogic_autosnaps';
 const KEY_CAT = 'inv_datalogic_catalogos';   // lo aprendido, aparte: no se reescribe en cada lectura
+// Familias de recambios (códigos de Quiter). José podó la lista el 22/12/2026; la intranet puede mandar otra.
+const FAMILIAS = [
+  ['RT','Toyota'], ['RK','Kia'], ['RH','Hyundai'], ['LU','Lubricantes Toyota'], ['LO','Lubricantes otros'],
+  ['NE','Neumáticos'], ['PI','Pinturas'], ['CP','Consumibles pintura'], ['MF','Iberdap'], ['OT','Otros']
+];
 const SERVIDOR_DEFECTO = 'https://intranet.mserranoautomocion.com';
 const TIPOS = { MATERIAL:'Materiales', EPI:'EPI' };
 let db = { servidor:SERVIDOR_DEFECTO, token:null, usuario:null, gestiona:false, sinConexion:false,
@@ -357,11 +399,21 @@ function guardar(){
   }
 }
 function guardarCatalogos(){ try{ localStorage.setItem(KEY_CAT, JSON.stringify(db.catalogos)); }catch(e){ toast('⚠ No cabe el catálogo en el aparato'); } }
+function claveDe(codigo, ubi){ return String(codigo) + '|' + String(ubi||''); }
 function limpiarItems(src){
+  // Cada línea es código + ubicación (la misma pieza en dos sitios son dos líneas). Migra lo viejo (clave = código).
   const limpio = Object.create(null);
-  Object.keys(src||{}).forEach(function(k){ const it = src[k]; if(!it.codigo) it.codigo = it.ref || k; limpio[k] = it; });
+  Object.keys(src||{}).forEach(function(k){
+    const it = src[k]; if(!it || typeof it !== 'object') return;
+    if(!it.codigo) it.codigo = it.ref || String(k).split('|')[0];
+    if(typeof it.ubicacion !== 'string') it.ubicacion = '';
+    if(typeof it.familia !== 'string') it.familia = '';
+    const clave = claveDe(it.codigo, it.ubicacion);
+    if(tiene(limpio, clave)) limpio[clave].cantidad += (it.cantidad||0); else limpio[clave] = it;
+  });
   return limpio;
 }
+function numRefs(items){ const v = {}; Object.keys(items||{}).forEach(function(k){ v[items[k].codigo] = 1; }); return Object.keys(v).length; }
 function cargar(){
   const raw = localStorage.getItem(KEY);
   if(raw){
@@ -394,6 +446,10 @@ function cargar(){
   if(!Array.isArray(db.articulos)) db.articulos = [];
   if(!db.actual || typeof db.actual!=='object') db.actual = {};
   if(!db.ultimaSync) db.ultimaSync = {};
+  if(!db.familia) db.familia = 'RT';
+  if(typeof db.ubicacion !== 'string') db.ubicacion = '';
+  if(!db.ubicaciones || typeof db.ubicaciones !== 'object') db.ubicaciones = {};
+  ['MATERIAL','EPI'].forEach(function(t){ if(!Array.isArray(db.ubicaciones[t])) db.ubicaciones[t] = []; });
   if(!db.servidor) db.servidor = SERVIDOR_DEFECTO;
   Object.keys(db.inventarios).forEach(function(k){
     const v = db.inventarios[k];
@@ -536,6 +592,15 @@ async function bajarCatalogo(t){
   });
   db.catalogos[t] = cat;
   if(t==='EPI' && Array.isArray(j.articulos)) db.articulos = j.articulos;
+  if(Array.isArray(j.ubicaciones)){
+    // Ubicaciones ya usadas en cualquier pistola: se suman a las de esta (sin duplicar)
+    const lista = db.ubicaciones[t] || (db.ubicaciones[t] = []); const vistas = {};
+    lista.forEach(function(u){ vistas[normaliza(u)] = 1; });
+    j.ubicaciones.forEach(function(u){ u = String(u||'').trim(); if(u && !vistas[normaliza(u)]){ lista.push(u); vistas[normaliza(u)] = 1; } });
+    lista.sort(function(a,b){ return a.localeCompare(b,'es',{numeric:true}); });
+  }
+  if(t==='MATERIAL' && Array.isArray(j.familias) && j.familias.length) db.familiasServidor = j.familias.map(function(f){ return [String(f.codigo), String(f.nombre)]; });
+  if(document.getElementById('pConteo').classList.contains('ver') && document.activeElement !== document.getElementById('ubiInput')) pintarContexto();
   db.ultimaSync[t] = ahora();
   guardarCatalogos(); guardar();
 }
@@ -665,48 +730,134 @@ function guardarRef(){
   // Aplicar a todos los inventarios de este tipo donde esté ese código
   invsDeTipo(db.tipo).forEach(function(id){
     const items = db.inventarios[id].items;
-    if(tiene(items, codigo)){ items[codigo].referencia = referencia; items[codigo].descripcion = descripcion; items[codigo].articulo_id = articulo_id; }
+    Object.keys(items).forEach(function(k){ if(items[k].codigo === codigo){ items[k].referencia = referencia; items[k].descripcion = descripcion; items[k].articulo_id = articulo_id; } });
   });
   // Encolar para la intranet (una sola entrada por código: la última manda)
   db.cola = db.cola.filter(function(c){ return !(c.tipo==='aprender' && c.body.tipo===db.tipo && c.body.codigo===codigo); });
   db.cola.push({ tipo:'aprender', body:{ tipo:db.tipo, codigo, referencia, descripcion, articulo_id } });
   guardar(); cerrar('mRef'); render(); pintarSync();
-  if(pendiente){ registrar(pendiente.codigo, pendiente.delta); }
-  else if(tiene(inv().items, codigo)) mostrarUltima(inv().items[codigo], inv().items[codigo].cantidad, 0);
+  if(pendiente){ registrar(pendiente.codigo, pendiente.delta, pendiente.ubi); }
+  else { const k = Object.keys(inv().items).find(function(k){ return inv().items[k].codigo === codigo; }); if(k) mostrarUltima(inv().items[k], inv().items[k].cantidad, 0); }
   toast('Aprendido: '+codigo+' → '+(referencia||descripcion));
   if(db.token) vaciarCola().then(pintarSync).catch(function(){ pintarSync(); });
 }
 
+/* ============ FAMILIA Y UBICACIÓN ============ */
+function familiasDisponibles(){ return (db.familiasServidor && db.familiasServidor.length) ? db.familiasServidor : FAMILIAS; }
+function nombreFamilia(cod){ const f = familiasDisponibles().find(function(x){ return x[0]===cod; }); return f ? f[1] : (cod||''); }
+function pintarContexto(){
+  const esMat = db.tipo === 'MATERIAL';
+  document.getElementById('contexto').classList.toggle('sin-familia', !esMat);
+  document.getElementById('campoFamilia').style.display = esMat ? '' : 'none';
+  if(esMat){
+    const fams = familiasDisponibles();
+    if(!fams.some(function(f){ return f[0]===db.familia; })) db.familia = fams[0][0];
+    document.getElementById('selFamilia').innerHTML = fams.map(function(f){
+      return '<option value="'+escapar(f[0])+'"'+(f[0]===db.familia?' selected':'')+'>'+escapar(f[1])+'</option>'; }).join('');
+  }
+  const inp = document.getElementById('ubiInput');
+  inp.value = db.ubicacion || '';
+  inp.classList.toggle('fija', !!db.ubicacion);
+  document.getElementById('ubiLimpiar').style.display = db.ubicacion ? '' : 'none';
+  document.getElementById('bannerUbi').classList.toggle('ver', !db.ubicacion);
+  ocultarSugerencias();
+}
+function cambioFamilia(){
+  const sel = document.getElementById('selFamilia');
+  db.familia = sel.value; guardar();
+  toast('Familia: ' + nombreFamilia(db.familia));
+  sel.blur(); foco();
+}
+function normaliza(s){ return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim(); }
+function ubicacionesConocidas(){ return db.ubicaciones[db.tipo] || (db.ubicaciones[db.tipo] = []); }
+function filtrarUbicaciones(){
+  const inp = document.getElementById('ubiInput'); const q = inp.value.trim(); const nq = normaliza(q);
+  const todas = ubicacionesConocidas();
+  let lista = nq ? todas.filter(function(u){ return normaliza(u).indexOf(nq) >= 0; }) : todas.slice();
+  lista.sort(function(a,b){
+    const pa = normaliza(a).indexOf(nq)===0 ? 0 : 1, pb = normaliza(b).indexOf(nq)===0 ? 0 : 1;
+    return (pa - pb) || a.localeCompare(b, 'es', {numeric:true});
+  });
+  lista = lista.slice(0, 8);
+  const exacta = todas.some(function(u){ return normaliza(u) === nq; });
+  let html = lista.map(function(u){ return '<div data-ubi="'+escapar(u)+'">📍 '+escapar(u)+'</div>'; }).join('');
+  if(nq && !exacta) html += '<div class="nueva" data-nueva="'+escapar(q)+'">＋ Guardar nueva ubicación «'+escapar(q)+'»</div>';
+  if(!html) html = '<div class="vacia">Escribe la ubicación (estantería, pasillo, altillo…) y aparecerá el botón para guardarla</div>';
+  const cont = document.getElementById('ubiSug'); cont.innerHTML = html; cont.classList.add('ver');
+}
+function ocultarSugerencias(){ document.getElementById('ubiSug').classList.remove('ver'); }
+function fijarUbicacion(nombre){
+  nombre = String(nombre||'').replace(/\s+/g,' ').trim().slice(0, 80);
+  if(!nombre) return;
+  const lista = ubicacionesConocidas();
+  const ya = lista.find(function(u){ return normaliza(u) === normaliza(nombre); });
+  if(ya) nombre = ya; else { lista.push(nombre); lista.sort(function(a,b){ return a.localeCompare(b,'es',{numeric:true}); }); }
+  db.ubicacion = nombre; guardar(); pintarContexto();
+  toast('📍 Ubicación: ' + nombre + (ya ? '' : ' (nueva)'));
+  document.getElementById('ubiInput').blur(); foco();
+}
+function limpiarUbicacion(){ db.ubicacion = ''; guardar(); pintarContexto(); document.getElementById('ubiInput').focus(); }
+function avisarSinUbicacion(){
+  const b = document.getElementById('bannerUbi'); b.classList.add('ver');
+  b.classList.remove('flash'); void b.offsetWidth; b.classList.add('flash');
+  toast('⚠ Contado SIN UBICACIÓN: elige o crea una arriba');
+}
+(function(){
+  const inp = document.getElementById('ubiInput'), cont = document.getElementById('ubiSug');
+  inp.addEventListener('focus', function(){ inp.select(); filtrarUbicaciones(); });
+  inp.addEventListener('input', filtrarUbicaciones);
+  inp.addEventListener('keydown', function(e){
+    if(e.key === 'Enter'){
+      e.preventDefault();
+      if(Date.now() < (window.__rafagaHasta||0)) return;   // el Enter que manda la pistola tras un disparo no guarda nada
+      const q = inp.value.trim(); if(q) fijarUbicacion(q); else inp.blur();
+    }
+    if(e.key === 'Escape') inp.blur();
+  });
+  inp.addEventListener('blur', function(){ setTimeout(function(){ ocultarSugerencias(); inp.value = db.ubicacion || ''; inp.classList.toggle('fija', !!db.ubicacion); }, 150); });
+  cont.addEventListener('pointerdown', function(e){
+    e.preventDefault();   // que el campo no pierda el foco antes de leer la opción tocada
+    const d = e.target.closest('[data-ubi],[data-nueva]'); if(!d) return;
+    fijarUbicacion(d.getAttribute('data-ubi') || d.getAttribute('data-nueva'));
+  });
+})();
+
 /* ============ CONTAR ============ */
-function registrar(codigoRaw, delta){
+function registrar(codigoRaw, delta, ubiLinea){
+  // ubiLinea: ubicación de una línea concreta (botones + − de la lista); si no, la ubicación fijada arriba
   const codigo = String(codigoRaw).trim().slice(0, 64);
   if(!codigo) return;
   if(inv().enviado){ toast('Este inventario ya se envió. Crea uno nuevo (☰ → Nuevo).'); return; }
   delta = delta || 1;
+  const ubi = (typeof ubiLinea === 'string') ? ubiLinea : (db.ubicacion || '');
+  const clave = claveDe(codigo, ubi);
   const items = inv().items;
   let it;
-  if(!tiene(items, codigo) && delta > 0 && !refDe(codigo)){
+  if(!tiene(items, clave) && delta > 0 && !refDe(codigo)){
     // Primera lectura de una pieza desconocida: se para y obliga a confirmar qué es antes de contarla
-    abrirRef(codigo, { codigo, delta });
+    abrirRef(codigo, { codigo, delta, ubi });
     return;
   }
-  if(tiene(items, codigo)) it = items[codigo];
+  if(tiene(items, clave)) it = items[clave];
   else {
     const r = refDe(codigo);
-    it = { codigo, cantidad:0, primera:ahora(), lecturas:0, referencia:r?r.referencia:'', descripcion:r?r.descripcion:'', articulo_id:r?r.articulo_id:null };
+    it = { codigo, ubicacion:ubi, familia:(db.tipo==='MATERIAL' ? db.familia : ''), cantidad:0, primera:ahora(), lecturas:0,
+           referencia:r?r.referencia:'', descripcion:r?r.descripcion:'', articulo_id:r?r.articulo_id:null };
   }
   it.cantidad += delta;
   it.ultima = ahora();
   it.lecturas = (it.lecturas||0) + (delta>0?1:0);
-  if(it.cantidad <= 0){ delete items[codigo]; } else { items[codigo] = it; }
-  inv().historial.push({ ref:codigo, delta, ts:ahora() });
+  if(it.cantidad <= 0){ delete items[clave]; } else { items[clave] = it; }
+  inv().historial.push({ clave, codigo, familia:it.familia, delta, ts:ahora() });
   if(inv().historial.length > 5000) inv().historial.shift();
   inv().actualizado = ahora();
   const guardado = guardar();
   autosnap();
-  mostrarUltima(it, tiene(items, codigo) ? items[codigo].cantidad : 0, delta);
+  mostrarUltima(it, tiene(items, clave) ? items[clave].cantidad : 0, delta);
   render();
-  if(guardado) feedback(!it.referencia); else toast('⚠ NO SE HA PODIDO GUARDAR');
+  const sinUbi = !ubi && delta > 0 && typeof ubiLinea !== 'string';
+  if(sinUbi) avisarSinUbicacion();
+  if(guardado) feedback(!it.referencia || sinUbi); else toast('⚠ NO SE HA PODIDO GUARDAR');
 }
 function deshacer(){
   if(inv().enviado){ toast('Inventario ya enviado'); return; }
@@ -714,16 +865,19 @@ function deshacer(){
   if(!h.length){ toast('Nada que deshacer'); return; }
   const ult = h.pop();
   const items = inv().items;
-  if(tiene(items, ult.ref)){
-    items[ult.ref].cantidad -= ult.delta;
-    if(items[ult.ref].cantidad <= 0) delete items[ult.ref];
+  const clave = ult.clave || claveDe(ult.ref, '');
+  const codigo = ult.codigo || ult.ref || clave.split('|')[0];
+  if(tiene(items, clave)){
+    items[clave].cantidad -= ult.delta;
+    if(items[clave].cantidad <= 0) delete items[clave];
   } else if(ult.delta < 0){
-    const r = refDe(ult.ref);
-    items[ult.ref] = { codigo:ult.ref, cantidad:-ult.delta, primera:ahora(), ultima:ahora(), lecturas:1, referencia:r?r.referencia:'', descripcion:r?r.descripcion:'' };
+    const r = refDe(codigo);
+    items[clave] = { codigo, ubicacion:clave.split('|').slice(1).join('|'), familia:ult.familia||'', cantidad:-ult.delta, primera:ahora(), ultima:ahora(), lecturas:1,
+                     referencia:r?r.referencia:'', descripcion:r?r.descripcion:'' };
   }
   inv().actualizado = ahora();
   guardar(); render();
-  toast('↶ Deshecho: ' + ult.ref);
+  toast('↶ Deshecho: ' + codigo);
 }
 
 /* ============ ACCIONES UI ============ */
@@ -783,7 +937,7 @@ function renombrar(){
 /* ============ BORRADOR Y ENVÍO A LA INTRANET ============ */
 function cuerpoInventario(estado, comentario){
   const items = Object.values(inv().items).map(function(it){
-    return { codigo:it.codigo, referencia:it.referencia||'', descripcion:it.descripcion||'', cantidad:it.cantidad, primera:it.primera, ultima:it.ultima };
+    return { codigo:it.codigo, familia:it.familia||'', ubicacion:it.ubicacion||'', referencia:it.referencia||'', descripcion:it.descripcion||'', cantidad:it.cantidad, primera:it.primera, ultima:it.ultima };
   });
   return { tipo:db.tipo, dispositivo_id:inv().id, nombre:inv().nombre, estado, comentario:comentario||'', items };
 }
@@ -827,23 +981,27 @@ function exportar(){
   const items = Object.values(inv().items);
   if(!items.length){ toast('No hay nada que exportar'); return; }
   autosnap(true);
-  items.sort(function(a,b){ return (a.referencia||a.codigo).localeCompare(b.referencia||b.codigo, 'es', {numeric:true}); });
+  items.sort(function(a,b){ return (a.ubicacion||'').localeCompare(b.ubicacion||'', 'es', {numeric:true})
+    || (a.referencia||a.codigo).localeCompare(b.referencia||b.codigo, 'es', {numeric:true}); });
   let total=0, sinRef=0;
-  const filas = [[TIPOS[db.tipo]+' · '+inv().nombre, '', '', '', '', ''],
-                 [(db.usuario?db.usuario.nombre:'')+' · '+fechaLegible(ahora()), '', '', '', '', ''], ['','','','','',''],
-                 ['Codigo leido','Referencia','Descripcion','Cantidad','Primera lectura','Ultima lectura']];
+  const V8 = ['','','','','','','',''];
+  const filas = [[TIPOS[db.tipo]+' · '+inv().nombre].concat(V8.slice(1)),
+                 [(db.usuario?db.usuario.nombre:'')+' · '+fechaLegible(ahora())].concat(V8.slice(1)), V8.slice(),
+                 ['Familia','Ubicacion','Codigo leido','Referencia','Descripcion','Cantidad','Primera lectura','Ultima lectura']];
   items.forEach(function(it){ total += it.cantidad; if(!it.referencia) sinRef++;
-    filas.push([it.codigo, it.referencia || 'SIN REFERENCIA', it.descripcion||'', it.cantidad, fechaLegible(it.primera), fechaLegible(it.ultima)]); });
-  filas.push(['','','','','','']);
-  filas.push(['TOTAL UNIDADES', '', '', total, '', '']);
-  filas.push(['REFERENCIAS DISTINTAS', '', '', items.length, '', '']);
-  filas.push(['SIN REFERENCIA', '', '', sinRef, '', '']);
+    filas.push([it.familia ? it.familia+' · '+nombreFamilia(it.familia) : '', it.ubicacion || 'SIN UBICACION', it.codigo, it.referencia || 'SIN REFERENCIA',
+                it.descripcion||'', it.cantidad, fechaLegible(it.primera), fechaLegible(it.ultima)]); });
+  filas.push(V8.slice());
+  filas.push(['TOTAL UNIDADES', '', '', '', '', total, '', '']);
+  filas.push(['REFERENCIAS DISTINTAS', '', '', '', '', numRefs(inv().items), '', '']);
+  filas.push(['LINEAS (REFERENCIA x UBICACION)', '', '', '', '', items.length, '', '']);
+  filas.push(['SIN REFERENCIA', '', '', '', '', sinRef, '', '']);
   const ws = XLSX.utils.aoa_to_sheet(filas);
   const rango = XLSX.utils.decode_range(ws['!ref']);
   for(let r=rango.s.r; r<=rango.e.r; r++){
-    for(const c of [0,1]){ const cel = ws[XLSX.utils.encode_cell({r:r, c:c})]; if(cel){ cel.t='s'; cel.v=String(cel.v); } }
+    for(const c of [2,3]){ const cel = ws[XLSX.utils.encode_cell({r:r, c:c})]; if(cel){ cel.t='s'; cel.v=String(cel.v); } }
   }
-  ws['!cols'] = [{wch:22},{wch:22},{wch:34},{wch:10},{wch:18},{wch:18}];
+  ws['!cols'] = [{wch:20},{wch:22},{wch:22},{wch:22},{wch:34},{wch:10},{wch:18},{wch:18}];
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Inventario');
   const nombre = 'inventario_'+db.tipo.toLowerCase()+'_'+limpiar(inv().nombre)+'_'+selloFecha()+'.xlsx';
@@ -895,18 +1053,19 @@ function refrescarTodo(){
   document.getElementById('totales').className = 'totales' + (db.tipo==='EPI' ? ' epi' : '');
   document.getElementById('ultima').className = 'ultima vacia';
   document.getElementById('ultima').textContent = 'Aún no se ha leído ningún código';
-  pintarEstado(); render(); foco();
+  pintarContexto(); pintarEstado(); render(); foco();
 }
 function render(){
   const items = Object.values(inv().items);
   let unidades = 0, sinRef = 0; items.forEach(function(i){ unidades += i.cantidad; if(!i.referencia) sinRef++; });
   document.getElementById('tUnidades').textContent = unidades;
-  document.getElementById('tRefs').textContent = items.length;
+  document.getElementById('tRefs').textContent = numRefs(inv().items);
   document.getElementById('tSinRef').textContent = sinRef;
 
-  const q = (document.getElementById('buscar').value||'').trim().toLowerCase();
+  const q = normaliza(document.getElementById('buscar').value||'');
   let vis = items;
-  if(q) vis = items.filter(function(i){ return i.codigo.toLowerCase().includes(q) || (i.referencia||'').toLowerCase().includes(q) || (i.descripcion||'').toLowerCase().includes(q); });
+  if(q) vis = items.filter(function(i){ return normaliza(i.codigo).includes(q) || normaliza(i.referencia).includes(q) || normaliza(i.descripcion).includes(q)
+    || normaliza(i.ubicacion).includes(q) || normaliza(nombreFamilia(i.familia)).includes(q); });
   vis.sort(function(a,b){ return (b.ultima||'').localeCompare(a.ultima||''); });
 
   const cont = document.getElementById('lista');
@@ -922,8 +1081,10 @@ function render(){
     const cod = escapar(it.codigo);
     const tieneRef = !!it.referencia;
     const titulo = tieneRef ? escapar(it.referencia) : 'SIN REFERENCIA';
-    const sub = (tieneRef ? (it.descripcion ? escapar(it.descripcion)+' · ' : '') + 'código '+cod : 'código '+cod) + ' · últ. '+fechaLegible(it.ultima).slice(11);
-    html += '<tr><td><div class="fila" data-ref="'+cod+'">'
+    const ubiTxt = it.ubicacion ? '📍 '+escapar(it.ubicacion) : '<span class="sinubi">📍 sin ubicación</span>';
+    const famTxt = (db.tipo==='MATERIAL' && it.familia) ? ' · '+escapar(nombreFamilia(it.familia)) : '';
+    const sub = ubiTxt + famTxt + '<br>' + (tieneRef && it.descripcion ? escapar(it.descripcion)+' · ' : '') + 'código '+cod + ' · últ. '+fechaLegible(it.ultima).slice(11);
+    html += '<tr><td><div class="fila" data-clave="'+escapar(claveDe(it.codigo, it.ubicacion))+'">'
       + '<div class="info"><div class="rref'+(tieneRef?'':' sinref')+'">'+titulo+'</div>'
       + '<div class="sub">'+sub+'</div></div>'
       + '<div class="num">'+it.cantidad+'</div>'
@@ -942,26 +1103,28 @@ function render(){
 document.getElementById('lista').addEventListener('click', function(e){
   const btn = e.target.closest('[data-act]'); if(!btn) return;
   const fila = btn.closest('.fila'); if(!fila) return;
-  const ref = fila.getAttribute('data-ref');
+  const clave = fila.getAttribute('data-clave');
+  const it = inv().items[clave]; if(!it) return;
   const act = btn.getAttribute('data-act');
-  if(act==='mas') registrar(ref, 1);
-  else if(act==='menos') registrar(ref, -1);
-  else if(act==='del') borrarRef(ref);
-  else if(act==='ref') abrirRef(ref);
+  if(act==='mas') registrar(it.codigo, 1, it.ubicacion);
+  else if(act==='menos') registrar(it.codigo, -1, it.ubicacion);
+  else if(act==='del') borrarRef(clave);
+  else if(act==='ref') abrirRef(it.codigo);
 });
-function borrarRef(ref){
+function borrarRef(clave){
   const items = inv().items;
-  if(!tiene(items, ref)) return;
-  if(!confirm('¿Quitar del recuento el código '+ref+'?')) return;
-  inv().historial.push({ ref, delta:-items[ref].cantidad, ts:ahora() });
-  delete items[ref]; inv().actualizado=ahora(); guardar(); render();
+  if(!tiene(items, clave)) return;
+  const it = items[clave];
+  if(!confirm('¿Quitar del recuento '+(it.referencia||it.codigo)+(it.ubicacion ? ' en '+it.ubicacion : '')+'?')) return;
+  inv().historial.push({ clave, codigo:it.codigo, familia:it.familia, delta:-it.cantidad, ts:ahora() });
+  delete items[clave]; inv().actualizado=ahora(); guardar(); render();
 }
 function mostrarUltima(it, cant, delta){
   const el = document.getElementById('ultima');
   el.className = 'ultima' + (it.referencia ? '' : ' sinref');
   el.innerHTML = '<div class="ref"><div class="nom">'+(it.referencia ? escapar(it.referencia) : '¿Qué es? Sin referencia')+'</div>'
     + '<div class="cod">'+escapar(it.codigo)+(it.descripcion ? ' · '+escapar(it.descripcion) : '')+'</div>'
-    + '<small>'+(delta>0?'+'+delta:''+delta)+' · leído ahora'+(it.referencia ? '' : ' · pulsa ✎ para ponerla')+'</small></div>'
+    + '<small>'+(delta>0?'+'+delta:''+delta)+' · leído ahora'+(it.ubicacion ? ' · 📍 '+escapar(it.ubicacion) : ' · <b style="color:var(--rojo)">SIN UBICACIÓN</b>')+(it.referencia ? '' : ' · pulsa ✎ para ponerla')+'</small></div>'
     + '<div class="qty">'+cant+'</div>';
 }
 function pintarListaInv(){
@@ -971,7 +1134,7 @@ function pintarListaInv(){
   cont.innerHTML = ids.map(function(id){
     const v = db.inventarios[id];
     const u = Object.values(v.items).reduce(function(s,i){ return s+i.cantidad; },0);
-    const refs = Object.keys(v.items).length;
+    const refs = numRefs(v.items);
     const actual = id===db.actual[db.tipo];
     return '<div class="item-inv '+(actual?'actual':'')+'" data-inv="'+escapar(id)+'">'
       + '<div class="info"><div class="nom">'+escapar(v.nombre)+(actual?' ✔':'')+(v.enviado?' <span class="pill enviado" style="font-size:10px">ENVIADO</span>':'')+'</div>'
@@ -994,7 +1157,7 @@ function pintarAutosnaps(){
   cont.innerHTML = snaps.map(function(s, i){ return {s:s, i:i}; }).reverse().map(function(o){
     const s = o.s;
     const u = Object.values((s.inventario&&s.inventario.items)||{}).reduce(function(a,it){return a+it.cantidad;},0);
-    const refs = Object.keys((s.inventario&&s.inventario.items)||{}).length;
+    const refs = numRefs((s.inventario&&s.inventario.items)||{});
     return '<div class="item-inv"><div class="info"><div class="nom">'+escapar(s.nombre||'—')+'</div>'
       + '<div class="meta">'+u+' uds · '+refs+' refs · '+fechaLegible(s.ts)+'</div></div>'
       + '<button class="btn azul" style="padding:8px 12px" data-snap="'+o.i+'">Restaurar</button></div>';
@@ -1041,7 +1204,7 @@ scanBox.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preven
 scanBox.addEventListener('input', function(){ if(scanTimer) clearTimeout(scanTimer); scanTimer = setTimeout(comprometerLectura, 140); });
 scanBox.addEventListener('blur', function(){ foco(); });
 document.getElementById('pConteo').addEventListener('click', function(e){
-  if(e.target.closest('.modal') || e.target.closest('input') || e.target.closest('button')) return;
+  if(e.target.closest('.modal') || e.target.closest('input') || e.target.closest('select') || e.target.closest('.sugerencias') || e.target.closest('button')) return;
   foco();
 });
 document.getElementById('logPass').addEventListener('keydown', function(e){ if(e.key==='Enter') entrar(); });
@@ -1081,7 +1244,7 @@ function vigilarCampo(el){
     eventos = eventos.filter(function(x){ return t - x.t <= RAFAGA_MS; });
     const total = eventos.reduce(function(s,x){ return s + x.ins.length; }, 0);
     if(pareceCodigo(ins) || (eventos.length >= RAFAGA_MIN && total >= RAFAGA_MIN)){
-      enRafaga = true;
+      enRafaga = true; window.__rafagaHasta = Date.now() + 600;
       antesRafaga = eventos[0].antes;
       buffer = eventos.map(function(x){ return x.ins; }).join('');
       el.value = antesRafaga; el.__antes = antesRafaga;
@@ -1092,7 +1255,7 @@ function vigilarCampo(el){
   function programarFin(){ clearTimeout(timer); timer = setTimeout(finRafaga, RAFAGA_FIN_MS); }
   function finRafaga(){
     const codigo = buffer.replace(/[\r\n]+/g, '').trim();
-    enRafaga = false; buffer = ''; eventos = [];
+    enRafaga = false; buffer = ''; eventos = []; window.__rafagaHasta = Date.now() + 400;
     if(codigo) desviarLectura(codigo, el);
   }
 }
@@ -1101,6 +1264,7 @@ function desviarLectura(codigo, el){
     // En «A mano» sí vale disparar: el código entra en su sitio y el cursor pasa a la cantidad
     el.value = codigo; el.__antes = codigo; document.getElementById('manQty').focus(); return;
   }
+  if(el === document.getElementById('ubiInput')){ feedback(true); toast('Lectura ignorada: termina primero la ubicación (elige o guarda)'); return; }
   if(hayModalAbierto()){ feedback(true); toast('Lectura ignorada: termina primero con esta pieza'); return; }
   if(el === document.getElementById('buscar') && inv() && !inv().enviado){
     el.value = ''; render(); registrar(codigo, 1); foco(); return;
