@@ -9,3 +9,4 @@ node_modules/
 LoopTest.class
 .DS_Store
 copias/
+/android/app/debug.keystore

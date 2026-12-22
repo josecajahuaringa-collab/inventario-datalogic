@@ -35,6 +35,13 @@ jobs:
           yes | "$SDKM" --licenses >/dev/null 2>&1 || true
           "$SDKM" "platforms;android-34" "build-tools;34.0.0" "platform-tools"
 
+      # Clave de firma estable (opcional): secreto ANDROID_DEBUG_KEYSTORE_B64 = base64 de ~/.android/debug.keystore
+      - name: Clave de firma
+        env:
+          KS_B64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS_B64" ]; then echo "$KS_B64" | base64 -d > android/app/debug.keystore && echo "Firmando con la clave del secreto"; else echo "Sin secreto: firma de depuración de la máquina (cada build tendra firma distinta)"; fi
+
       - name: Sincronizar Capacitor
         run: npx cap sync android
 

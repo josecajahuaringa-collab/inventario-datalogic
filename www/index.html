@@ -304,7 +304,7 @@
     <p><b>4. Pieza nueva.</b> La primera vez que se lee un código que nadie ha aprendido, la app se para y te pide confirmar o corregir la referencia y la descripción. Con <b>OK, contar</b> se cuenta y queda aprendido en la PDA y en la intranet: a partir de ahí se lee directo. Para corregir más tarde, el lápiz ✎ de la fila.</p>
     <p><b>5. Terminar.</b> <b>Excel</b> genera el fichero y abre compartir. <b>Guardar borrador</b> lo sube a la intranet sin cerrarlo. <b>Enviar a la intranet</b> lo deja como definitivo.</p>
     <p><b>Lector.</b> En el Datalogic, escáner en modo teclado (keyboard wedge) con Enter al final: <code>Datalogic Settings → Wedge → Keyboard wedge</code>.</p>
-    <p style="color:var(--txt2); font-size:12px; text-align:center">Inventario MSerrano · versión 1.1</p>
+    <p style="color:var(--txt2); font-size:12px; text-align:center">Inventario MSerrano · versión 1.2</p>
     <div class="modal-btns"><button class="btn azul" onclick="cerrar('mAyuda')">Entendido</button></div>
   </div>
 </div>
@@ -317,6 +317,7 @@
 const KEY = 'inv_datalogic_v2';
 const KEY_V1 = 'inv_datalogic_v1';
 const SNAP_KEY = 'inv_datalogic_autosnaps';
+const KEY_CAT = 'inv_datalogic_catalogos';   // lo aprendido, aparte: no se reescribe en cada lectura
 const SERVIDOR_DEFECTO = 'https://intranet.mserranoautomocion.com';
 const TIPOS = { MATERIAL:'Materiales', EPI:'EPI' };
 let db = { servidor:SERVIDOR_DEFECTO, token:null, usuario:null, gestiona:false, sinConexion:false,
@@ -342,7 +343,7 @@ let avisoGuardado = false;
 function bannerError(mostrar){ const b=document.getElementById('bannerError'); if(b) b.style.display = mostrar ? 'block' : 'none'; }
 function guardar(){
   try{
-    localStorage.setItem(KEY, JSON.stringify(db));
+    localStorage.setItem(KEY, JSON.stringify(db, function(k, v){ return k === 'catalogos' ? undefined : v; }));
     if(avisoGuardado){ avisoGuardado=false; bannerError(false); }
     return true;
   }catch(e){
@@ -355,6 +356,7 @@ function guardar(){
     return false;
   }
 }
+function guardarCatalogos(){ try{ localStorage.setItem(KEY_CAT, JSON.stringify(db.catalogos)); }catch(e){ toast('⚠ No cabe el catálogo en el aparato'); } }
 function limpiarItems(src){
   const limpio = Object.create(null);
   Object.keys(src||{}).forEach(function(k){ const it = src[k]; if(!it.codigo) it.codigo = it.ref || k; limpio[k] = it; });
@@ -384,6 +386,7 @@ function cargar(){
       }catch(_){}
     }
   }
+  try{ const c = JSON.parse(localStorage.getItem(KEY_CAT)); if(c && typeof c==='object') db.catalogos = c; }catch(_){}
   if(!db.catalogos) db.catalogos = {MATERIAL:{}, EPI:{}};
   if(!db.catalogos.MATERIAL) db.catalogos.MATERIAL = {};
   if(!db.catalogos.EPI) db.catalogos.EPI = {};
@@ -411,13 +414,21 @@ function crearInventario(nombre){
   return id;
 }
 function asegurarInventario(){
-  if(!db.actual[db.tipo] || !tiene(db.inventarios, db.actual[db.tipo])){
-    const ids = invsDeTipo(db.tipo);
-    if(ids.length) db.actual[db.tipo] = ids[0];
-    else crearInventario(TIPOS[db.tipo] + ' ' + hoyCorto());
+  const act = db.actual[db.tipo];
+  if(!act || !tiene(db.inventarios, act) || db.inventarios[act].enviado){
+    // Un inventario ya enviado no se puede seguir contando: se coge uno abierto o se abre otro
+    const abiertos = invsDeTipo(db.tipo).filter(function(id){ return !db.inventarios[id].enviado; });
+    if(abiertos.length) db.actual[db.tipo] = abiertos[0];
+    else crearInventario(nombreLibre(TIPOS[db.tipo] + ' ' + hoyCorto()));
   }
 }
 
+function nombreLibre(base){
+  // Si ya hay uno con ese nombre (el enviado de hoy), el nuevo lleva «· 2», «· 3»…
+  const usados = invsDeTipo(db.tipo).map(function(id){ return db.inventarios[id].nombre; });
+  let n = base, k = 2; while(usados.indexOf(n) >= 0){ n = base + ' · ' + k; k++; }
+  return n;
+}
 function hoyCorto(){
   const d = new Date();
   return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0');
@@ -449,14 +460,28 @@ function irInicio(){
   mostrar('pInicio');
 }
 function elegirTipo(t){
-  db.tipo = t; asegurarInventario(); guardar();
+  db.tipo = t; db.ultimaPantalla = 'conteo'; asegurarInventario(); guardar();
   mostrar('pConteo'); refrescarTodo();
   if(db.token) sincronizar(false);
 }
-function volverInicio(){ irInicio(); }
+function volverInicio(){ db.ultimaPantalla = 'inicio'; guardar(); irInicio(); }
 
 /* ============ INTRANET: LOGIN Y SINCRONIZACIÓN ============ */
-function urlApi(ruta){ return db.servidor.replace(/\/+$/,'') + '/api/pda' + ruta; }
+function urlApi(ruta){ if(!db.servidor || !db.servidor.trim()) db.servidor = SERVIDOR_DEFECTO; return db.servidor.trim().replace(/\/+$/,'') + '/api/pda' + ruta; }
+function fetchT(url, opts, ms){
+  // fetch con tiempo límite: en el almacén la WiFi va y viene y un botón no puede quedarse colgado
+  opts = opts || {}; ms = ms || 15000;
+  if(typeof AbortController === 'undefined') return fetch(url, opts);
+  const ctrl = new AbortController(); opts.signal = ctrl.signal;
+  const t = setTimeout(function(){ ctrl.abort(); }, ms);
+  return fetch(url, opts).finally(function(){ clearTimeout(t); });
+}
+function sesionCaducada(){
+  db.token = null; lecturaPendiente = null; guardar();
+  document.querySelectorAll('.overlay.abierto').forEach(function(o){ o.classList.remove('abierto'); });
+  document.getElementById('logError').textContent = 'La sesión con la intranet ha caducado: vuelve a entrar. Lo contado sigue guardado en la PDA.';
+  mostrar('pLogin');
+}
 async function entrar(){
   const email = document.getElementById('logEmail').value.trim();
   const pass = document.getElementById('logPass').value;
@@ -467,16 +492,17 @@ async function entrar(){
   const btn = document.getElementById('btnLogin'); btn.disabled = true; err.textContent = '';
   try{
     const fd = new URLSearchParams(); fd.set('email', email); fd.set('password', pass);
-    const r = await fetch(urlApi('/login'), { method:'POST', body:fd });
+    const r = await fetchT(urlApi('/login'), { method:'POST', body:fd });
     const j = await r.json().catch(function(){ return {}; });
     if(!r.ok || !j.ok){ err.textContent = j.detail || ('No se pudo entrar ('+r.status+')'); return; }
     db.token = j.token; db.usuario = j.user; db.gestiona = !!(j.user && j.user.gestiona); db.sinConexion = false;
     document.getElementById('logPass').value = '';
     guardar(); irInicio();
-    toast('Hola, ' + (j.user.nombre||'').split(' ')[0]);
+    if(db.gestiona) toast('Hola, ' + String(j.user && j.user.nombre || '').split(' ')[0]);
+    else toast('Puedes contar y sacar Excel, pero no subir referencias (solo admins y Recambios)');
     sincronizarTodo().then(function(){ if(document.getElementById('pInicio').classList.contains('ver')) irInicio(); }).catch(function(){});
   }catch(e){
-    err.textContent = 'No hay conexión con la intranet. Comprueba la cobertura o la dirección.';
+    err.textContent = (e && e.name==='AbortError') ? 'La intranet no responde (sin cobertura o muy lenta).' : 'No hay conexión con la intranet. Comprueba la cobertura o la dirección.';
   }finally{ btn.disabled = false; }
 }
 function trabajarSinConexion(){ db.sinConexion = true; guardar(); irInicio(); }
@@ -486,17 +512,20 @@ function cerrarSesion(){
   cerrar('mInventarios'); mostrar('pLogin');
 }
 async function api(ruta, body){
-  const r = await fetch(urlApi(ruta), { method:'POST', headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer '+db.token },
-    body: JSON.stringify(body) });
+  let r;
+  try{
+    r = await fetchT(urlApi(ruta), { method:'POST', headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer '+db.token },
+      body: JSON.stringify(body) }, 20000);
+  }catch(e){ throw new Error(e && e.name==='AbortError' ? 'la intranet no responde (sin cobertura)' : 'sin conexión con la intranet'); }
   const j = await r.json().catch(function(){ return {}; });
-  if(r.status===401){ db.token = null; guardar(); throw new Error('Sesión caducada: vuelve a entrar.'); }
-  if(!r.ok || !j.ok) throw new Error(j.detail || ('Error '+r.status));
+  if(r.status===401){ sesionCaducada(); throw new Error('sesión caducada: vuelve a entrar'); }
+  if(!r.ok || !j.ok){ const e = new Error(j.detail || ('Error '+r.status)); e.status = r.status; throw e; }
   return j;
 }
 async function sincronizarTodo(){ for(const t of ['MATERIAL','EPI']){ await bajarCatalogo(t); } await vaciarCola(); }
 async function bajarCatalogo(t){
-  const r = await fetch(urlApi('/catalogo?tipo='+t), { headers:{ 'Authorization':'Bearer '+db.token } });
-  if(r.status===401){ db.token=null; guardar(); throw new Error('Sesión caducada: vuelve a entrar.'); }
+  const r = await fetchT(urlApi('/catalogo?tipo='+t), { headers:{ 'Authorization':'Bearer '+db.token } }, 20000);
+  if(r.status===401){ sesionCaducada(); throw new Error('sesión caducada: vuelve a entrar'); }
   const j = await r.json();
   if(!j.ok) throw new Error(j.detail||'Error al bajar el catálogo');
   const cat = {};
@@ -508,15 +537,34 @@ async function bajarCatalogo(t){
   db.catalogos[t] = cat;
   if(t==='EPI' && Array.isArray(j.articulos)) db.articulos = j.articulos;
   db.ultimaSync[t] = ahora();
-  guardar();
+  guardarCatalogos(); guardar();
 }
-async function vaciarCola(){
-  while(db.cola.length){
-    const c = db.cola[0];
-    if(c.tipo==='aprender') await api('/aprender', c.body);
-    else if(c.tipo==='inventario') await api('/inventarios', c.body);
-    db.cola.shift(); guardar();
-  }
+let vaciando = null;
+function vaciarCola(){
+  if(vaciando) return vaciando;
+  vaciando = (async function(){
+    try{
+      while(db.cola.length && db.token){
+        const c = db.cola[0];
+        try{
+          if(c.tipo==='aprender') await api('/aprender', c.body);
+          else if(c.tipo==='inventario') await api('/inventarios', c.body);
+        }catch(e){
+          if(e.status && e.status >= 400 && e.status < 500 && e.status !== 401){
+            // Rechazo definitivo de la intranet (sin permiso, datos no válidos): no bloquea al resto
+            const k = db.cola.indexOf(c); if(k >= 0) db.cola.splice(k, 1); guardar();
+            toast('La intranet no admitió ' + (c.body && c.body.codigo || 'un dato') + ': ' + e.message);
+            continue;
+          }
+          throw e;   // sin red o fallo del servidor: se reintenta más tarde
+        }
+        // Mientras subía, pudo entrar una corrección nueva: se quita exactamente lo enviado, no el primero
+        const i = db.cola.indexOf(c); if(i >= 0) db.cola.splice(i, 1);
+        guardar();
+      }
+    }finally{ vaciando = null; }
+  })();
+  return vaciando;
 }
 let sincronizando = false;
 async function sincronizar(avisar){
@@ -541,11 +589,17 @@ function pintarSync(txt){
   el.className = 'sync' + (n ? ' pend' : '');
 }
 function aplicarCatalogoAlInventario(){
-  // Las lecturas sin referencia cogen la que haya llegado de la intranet
-  const cat = db.catalogos[db.tipo]; const items = inv().items; let cambios = 0;
-  Object.keys(items).forEach(function(k){
-    const it = items[k];
-    if(!it.referencia && tiene(cat, it.codigo)){ it.referencia = cat[it.codigo].referencia; it.descripcion = cat[it.codigo].descripcion; cambios++; }
+  // Lo aprendido (en esta PDA, en otra o corregido en la intranet) manda sobre lo ya contado
+  const cat = db.catalogos[db.tipo]; let cambios = 0;
+  invsDeTipo(db.tipo).forEach(function(id){
+    if(db.inventarios[id].enviado) return;   // lo enviado no se toca
+    const items = db.inventarios[id].items;
+    Object.keys(items).forEach(function(k){
+      const it = items[k];
+      if(!tiene(cat, it.codigo)) return;
+      const c = cat[it.codigo];
+      if(it.referencia !== c.referencia || it.descripcion !== c.descripcion){ it.referencia = c.referencia; it.descripcion = c.descripcion; it.articulo_id = c.articulo_id || null; cambios++; }
+    });
   });
   if(cambios) guardar();
 }
@@ -592,19 +646,22 @@ function cambioArticulo(){
   const sel = document.getElementById('refArticulo');
   const a = db.articulos.find(function(x){ return String(x.id)===sel.value; });
   if(a){
-    if(!document.getElementById('refDescripcion').value.trim()) document.getElementById('refDescripcion').value = a.nombre;
-    if(!document.getElementById('refReferencia').value.trim()) document.getElementById('refReferencia').value = a.nombre;
+    const d = document.getElementById('refDescripcion'), r = document.getElementById('refReferencia');
+    if(!d.value.trim()) d.value = a.nombre;
+    if(!r.value.trim() || r.value.trim() === refEditando) r.value = a.nombre;   // sin tocar aún (o con el código): coge el nombre del EPI
   }
 }
 function guardarRef(){
   const codigo = refEditando;
-  const referencia = document.getElementById('refReferencia').value.trim();
+  let referencia = document.getElementById('refReferencia').value.trim();
   const descripcion = document.getElementById('refDescripcion').value.trim();
   let articulo_id = null;
   if(db.tipo==='EPI'){ const v = document.getElementById('refArticulo').value; if(v && v!=='otros') articulo_id = parseInt(v,10); }
   if(!referencia && !descripcion){ toast('Pon la referencia o una descripción'); return; }
+  if(!referencia) referencia = codigo;   // sin referencia escrita, vale el propio código: así siempre se lee directo
   const pendiente = lecturaPendiente; lecturaPendiente = null;
   db.catalogos[db.tipo][codigo] = { referencia, descripcion, articulo_id };
+  guardarCatalogos();
   // Aplicar a todos los inventarios de este tipo donde esté ese código
   invsDeTipo(db.tipo).forEach(function(id){
     const items = db.inventarios[id].items;
@@ -622,7 +679,7 @@ function guardarRef(){
 
 /* ============ CONTAR ============ */
 function registrar(codigoRaw, delta){
-  const codigo = String(codigoRaw).trim();
+  const codigo = String(codigoRaw).trim().slice(0, 64);
   if(!codigo) return;
   if(inv().enviado){ toast('Este inventario ya se envió. Crea uno nuevo (☰ → Nuevo).'); return; }
   delta = delta || 1;
@@ -674,6 +731,7 @@ function togglePausa(){
   if(inv().enviado) return;
   inv().estado = inv().estado === 'activo' ? 'pausado' : 'activo';
   guardar(); pintarEstado();
+  if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
   if(inv().estado === 'activo') foco();
 }
 function pintarEstado(){
@@ -732,12 +790,15 @@ function cuerpoInventario(estado, comentario){
 async function guardarBorrador(){
   if(!Object.keys(inv().items).length){ toast('No hay nada que guardar'); return; }
   if(!db.token){ toast('Entra en la intranet para guardar el borrador'); mostrar('pLogin'); return; }
+  const btn = document.getElementById('btnBorrador'); if(btn.disabled) return;
+  btn.disabled = true; toast('Guardando…');
   autosnap(true);
   try{
     const j = await api('/inventarios', cuerpoInventario('BORRADOR'));
     inv().borradorEn = ahora(); guardar();
     toast('Borrador guardado en la intranet ('+j.unidades+' uds'+(j.sin_referencia?', '+j.sin_referencia+' sin ref.':'')+')');
   }catch(e){ toast('No se pudo guardar: '+e.message); }
+  finally{ btn.disabled = !!inv().enviado; }
 }
 function abrirEnviar(){
   const items = Object.values(inv().items);
@@ -829,7 +890,7 @@ async function guardarArchivo(b64, nombre){
 
 /* ============ RENDER ============ */
 function refrescarTodo(){
-  document.getElementById('nombreInv').innerHTML = escapar(inv().nombre) + '<small id="tipoInv">'+TIPOS[db.tipo]+(db.usuario ? ' · '+escapar(db.usuario.nombre.split(' ')[0]) : '')+'</small>';
+  document.getElementById('nombreInv').innerHTML = escapar(inv().nombre) + '<small id="tipoInv">'+TIPOS[db.tipo]+(db.usuario ? ' · '+escapar(String(db.usuario.nombre||'').split(' ')[0]) : '')+'</small>';
   document.getElementById('cabecera').className = db.tipo==='EPI' ? 'epi' : '';
   document.getElementById('totales').className = 'totales' + (db.tipo==='EPI' ? ' epi' : '');
   document.getElementById('ultima').className = 'ultima vacia';
@@ -984,9 +1045,75 @@ document.getElementById('pConteo').addEventListener('click', function(e){
   foco();
 });
 document.getElementById('logPass').addEventListener('keydown', function(e){ if(e.key==='Enter') entrar(); });
+document.addEventListener('keydown', function(e){
+  // Tras tocar un botón el foco se queda en él; el Enter que manda la pistola no debe volver a pulsarlo
+  if(e.key === 'Enter' && document.activeElement && document.activeElement.tagName === 'BUTTON'){ e.preventDefault(); document.activeElement.blur(); foco(); }
+}, true);
+
+/* ============ ESCUDO: LECTURAS CON EL CURSOR EN OTRO CAMPO ============ */
+// La pistola "teclea" donde esté el cursor. Si Tomás dispara con el diálogo de una pieza abierto o
+// con el cursor en el buscador, el código NO debe quedarse escrito ahí. Se reconoce porque llega en
+// ráfaga (muchos caracteres en milisegundos, o de golpe) y se desvía: al contador, o se ignora.
+const RAFAGA_MS = 150, RAFAGA_MIN = 4, RAFAGA_FIN_MS = 170;
+function insertado(antes, nuevo){
+  let i = 0; while(i < antes.length && i < nuevo.length && antes[i] === nuevo[i]) i++;
+  let j = 0; while(j < antes.length - i && j < nuevo.length - i && antes[antes.length-1-j] === nuevo[nuevo.length-1-j]) j++;
+  return nuevo.slice(i, nuevo.length - j);
+}
+function pareceCodigo(txt){ return txt.length >= 6 && !/\s/.test(txt) && /\d/.test(txt); }
+function vigilarCampo(el){
+  let eventos = [], enRafaga = false, buffer = '', antesRafaga = '', timer = null;
+  function guardaAntes(){ el.__antes = el.value; }
+  el.addEventListener('focus', guardaAntes);
+  el.addEventListener('beforeinput', guardaAntes);
+  el.addEventListener('keydown', guardaAntes);
+  el.addEventListener('input', function(e){
+    const t = Date.now();
+    const antes = (el.__antes !== undefined) ? el.__antes : '';
+    const tipoIn = (e && e.inputType) || '';
+    let ins = insertado(antes, el.value);
+    // Lo que entra de golpe (modo «texto» de la pistola) o sobre un texto seleccionado: cuenta lo que llega de verdad
+    if(tipoIn === 'insertText' && e && typeof e.data === 'string' && e.data.length) ins = e.data;
+    el.__antes = el.value;
+    if(!enRafaga && /^insertFrom(Paste|Drop)$|^insertReplacementText$/.test(tipoIn)){ eventos = []; return; }   // pegar es legítimo
+    if(enRafaga){ buffer += ins; el.value = antesRafaga; el.__antes = antesRafaga; programarFin(); return; }
+    eventos.push({ t:t, antes:antes, ins:ins });
+    eventos = eventos.filter(function(x){ return t - x.t <= RAFAGA_MS; });
+    const total = eventos.reduce(function(s,x){ return s + x.ins.length; }, 0);
+    if(pareceCodigo(ins) || (eventos.length >= RAFAGA_MIN && total >= RAFAGA_MIN)){
+      enRafaga = true;
+      antesRafaga = eventos[0].antes;
+      buffer = eventos.map(function(x){ return x.ins; }).join('');
+      el.value = antesRafaga; el.__antes = antesRafaga;
+      eventos = [];
+      programarFin();
+    }
+  });
+  function programarFin(){ clearTimeout(timer); timer = setTimeout(finRafaga, RAFAGA_FIN_MS); }
+  function finRafaga(){
+    const codigo = buffer.replace(/[\r\n]+/g, '').trim();
+    enRafaga = false; buffer = ''; eventos = [];
+    if(codigo) desviarLectura(codigo, el);
+  }
+}
+function desviarLectura(codigo, el){
+  if(el === document.getElementById('manRef')){
+    // En «A mano» sí vale disparar: el código entra en su sitio y el cursor pasa a la cantidad
+    el.value = codigo; el.__antes = codigo; document.getElementById('manQty').focus(); return;
+  }
+  if(hayModalAbierto()){ feedback(true); toast('Lectura ignorada: termina primero con esta pieza'); return; }
+  if(el === document.getElementById('buscar') && inv() && !inv().enviado){
+    el.value = ''; render(); registrar(codigo, 1); foco(); return;
+  }
+  feedback(true); toast('Lectura ignorada: vuelve a la pantalla de contar');
+}
+document.querySelectorAll('input:not(#scanBox):not(#logEmail):not(#logPass):not(#logServidor), textarea').forEach(vigilarCampo);
 
 /* ============ FEEDBACK (pitido + vibración) ============ */
 let audioCtx = null;
+document.addEventListener('touchstart', function(){
+  try{ audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)(); if(audioCtx.state==='suspended') audioCtx.resume(); }catch(e){}
+}, {passive:true});
 function feedback(aviso){
   try{ if(navigator.vibrate) navigator.vibrate(aviso ? [40,60,40] : 35); }catch(e){}
   try{
@@ -1001,7 +1128,11 @@ function feedback(aviso){
 
 /* ============ UTILES ============ */
 function escapar(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
-function abrir(id){ document.getElementById(id).classList.add('abierto'); if(id==='mInventarios'){ pintarListaInv(); pintarAutosnaps(); } }
+function abrir(id){
+  document.getElementById(id).classList.add('abierto');
+  if(id==='mInventarios'){ pintarListaInv(); pintarAutosnaps(); }
+  if(id==='mManual') setTimeout(function(){ document.getElementById('manRef').value=''; document.getElementById('manRef').focus(); }, 80);
+}
 function cerrar(id){ document.getElementById(id).classList.remove('abierto'); foco(); }
 let tToast;
 function toast(msg){
@@ -1013,8 +1144,11 @@ document.getElementById('nombreInv').addEventListener('dblclick', renombrar);
 /* ============ ARRANQUE ============ */
 cargar();
 document.getElementById('logServidor').value = db.servidor;
-if(db.token || db.sinConexion) irInicio(); else mostrar('pLogin');
-if(db.token) sincronizarTodo().then(irInicio).catch(function(){});
+if(db.token || db.sinConexion){
+  // Si la app se cerró contando (o Android la mató), vuelve directa a esa pantalla
+  if(db.tipo && db.ultimaPantalla === 'conteo' && TIPOS[db.tipo]) elegirTipo(db.tipo); else irInicio();
+} else mostrar('pLogin');
+if(db.token) sincronizarTodo().then(function(){ if(document.getElementById('pInicio').classList.contains('ver')) irInicio(); }).catch(function(){});
 </script>
 </body>
 </html>
