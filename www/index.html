@@ -216,6 +216,7 @@
 <div class="overlay" id="mRef">
   <div class="modal">
     <h2 id="refTitulo">Poner referencia</h2>
+    <div class="aviso" id="refNueva" style="display:none;margin:0 0 6px;color:var(--txt)"><b>Primera vez que se lee esta pieza.</b> Confirma o corrige la referencia y la descripción. Con OK se cuenta y, a partir de ahora, se leerá directo.</div>
     <label>Código leído por la pistola</label>
     <div class="codigo-leido" id="refCodigo"></div>
     <div id="refBloqueEpi" style="display:none">
@@ -228,8 +229,8 @@
     <input id="refDescripcion" placeholder="Ej: Filtro de aire">
     <div class="aviso">Se guarda en la PDA y se manda a la intranet: la próxima vez que se lea este código ya saldrá con esta referencia.</div>
     <div class="modal-btns">
-      <button class="btn gris" onclick="cerrar('mRef')">Cancelar</button>
-      <button class="btn verde" onclick="guardarRef()">Guardar</button>
+      <button class="btn gris" id="refCancelar" onclick="cancelarRef()">Cancelar</button>
+      <button class="btn verde" id="refOk" onclick="guardarRef()">Guardar</button>
     </div>
   </div>
 </div>
@@ -299,11 +300,11 @@
     <h2>Cómo usarlo</h2>
     <p><b>1. Entrar.</b> Con tu correo y contraseña de la intranet. Si no hay cobertura puedes seguir sin conectar: cuentas y sacas Excel, y envías cuando vuelva.</p>
     <p><b>2. Elegir.</b> <b>Materiales</b> (recambios y material de almacén) o <b>EPI</b>. Son inventarios separados.</p>
-    <p><b>3. Contar.</b> Dispara el láser. Cada lectura suma 1. Si el código ya está aprendido sale su referencia; si sale en <b style="color:var(--rojo)">rojo</b>, es que no se sabe qué es.</p>
-    <p><b>4. Poner o corregir la referencia.</b> Pulsa el lápiz ✎ de la fila (o el botón rojo si no tiene). Escribe la referencia que nos sirve y guarda: la PDA lo aprende y lo manda a la intranet para todas las pistolas.</p>
+    <p><b>3. Contar.</b> Dispara el láser. Cada lectura suma 1. Si el código ya está aprendido sale su referencia y sigue.</p>
+    <p><b>4. Pieza nueva.</b> La primera vez que se lee un código que nadie ha aprendido, la app se para y te pide confirmar o corregir la referencia y la descripción. Con <b>OK, contar</b> se cuenta y queda aprendido en la PDA y en la intranet: a partir de ahí se lee directo. Para corregir más tarde, el lápiz ✎ de la fila.</p>
     <p><b>5. Terminar.</b> <b>Excel</b> genera el fichero y abre compartir. <b>Guardar borrador</b> lo sube a la intranet sin cerrarlo. <b>Enviar a la intranet</b> lo deja como definitivo.</p>
     <p><b>Lector.</b> En el Datalogic, escáner en modo teclado (keyboard wedge) con Enter al final: <code>Datalogic Settings → Wedge → Keyboard wedge</code>.</p>
-    <p style="color:var(--txt2); font-size:12px; text-align:center">Inventario MSerrano · versión 1.0</p>
+    <p style="color:var(--txt2); font-size:12px; text-align:center">Inventario MSerrano · versión 1.1</p>
     <div class="modal-btns"><button class="btn azul" onclick="cerrar('mAyuda')">Entendido</button></div>
   </div>
 </div>
@@ -555,12 +556,19 @@ function refDe(codigo){
   return tiene(cat, codigo) ? cat[codigo] : null;
 }
 let refEditando = null;
-function abrirRef(codigo){
+let lecturaPendiente = null;   // {codigo, delta}: lectura de una pieza nueva que se cuenta al dar OK
+function abrirRef(codigo, pendiente){
   refEditando = codigo;
+  lecturaPendiente = pendiente || null;
+  const nueva = !!pendiente;
   const r = refDe(codigo) || { referencia:'', descripcion:'', articulo_id:null };
-  document.getElementById('refTitulo').textContent = r.referencia ? 'Corregir referencia' : 'Poner referencia';
+  document.getElementById('refTitulo').textContent = nueva ? 'Pieza nueva: ¿qué es?' : (r.referencia ? 'Corregir referencia' : 'Poner referencia');
+  document.getElementById('refNueva').style.display = nueva ? 'block' : 'none';
+  document.getElementById('refCancelar').textContent = nueva ? 'No contar' : 'Cancelar';
+  document.getElementById('refOk').textContent = nueva ? 'OK, contar' : 'Guardar';
   document.getElementById('refCodigo').textContent = codigo;
-  document.getElementById('refReferencia').value = r.referencia || '';
+  // En una pieza nueva la referencia sale rellena con el propio código: si es correcta, basta con OK
+  document.getElementById('refReferencia').value = r.referencia || (nueva ? codigo : '');
   document.getElementById('refDescripcion').value = r.descripcion || '';
   const bloque = document.getElementById('refBloqueEpi');
   if(db.tipo==='EPI'){
@@ -573,7 +581,12 @@ function abrirRef(codigo){
     sel.value = r.articulo_id ? String(r.articulo_id) : (r.referencia ? 'otros' : '');
   } else bloque.style.display = 'none';
   abrir('mRef');
-  setTimeout(function(){ document.getElementById('refReferencia').focus(); }, 80);
+  feedback(nueva);
+  setTimeout(function(){ const i=document.getElementById('refReferencia'); i.focus(); if(nueva) i.select(); }, 80);
+}
+function cancelarRef(){
+  if(lecturaPendiente){ toast('Lectura descartada: '+lecturaPendiente.codigo); lecturaPendiente = null; }
+  cerrar('mRef');
 }
 function cambioArticulo(){
   const sel = document.getElementById('refArticulo');
@@ -590,6 +603,7 @@ function guardarRef(){
   let articulo_id = null;
   if(db.tipo==='EPI'){ const v = document.getElementById('refArticulo').value; if(v && v!=='otros') articulo_id = parseInt(v,10); }
   if(!referencia && !descripcion){ toast('Pon la referencia o una descripción'); return; }
+  const pendiente = lecturaPendiente; lecturaPendiente = null;
   db.catalogos[db.tipo][codigo] = { referencia, descripcion, articulo_id };
   // Aplicar a todos los inventarios de este tipo donde esté ese código
   invsDeTipo(db.tipo).forEach(function(id){
@@ -600,7 +614,8 @@ function guardarRef(){
   db.cola = db.cola.filter(function(c){ return !(c.tipo==='aprender' && c.body.tipo===db.tipo && c.body.codigo===codigo); });
   db.cola.push({ tipo:'aprender', body:{ tipo:db.tipo, codigo, referencia, descripcion, articulo_id } });
   guardar(); cerrar('mRef'); render(); pintarSync();
-  if(tiene(inv().items, codigo)) mostrarUltima(inv().items[codigo], inv().items[codigo].cantidad, 0);
+  if(pendiente){ registrar(pendiente.codigo, pendiente.delta); }
+  else if(tiene(inv().items, codigo)) mostrarUltima(inv().items[codigo], inv().items[codigo].cantidad, 0);
   toast('Aprendido: '+codigo+' → '+(referencia||descripcion));
   if(db.token) vaciarCola().then(pintarSync).catch(function(){ pintarSync(); });
 }
@@ -613,6 +628,11 @@ function registrar(codigoRaw, delta){
   delta = delta || 1;
   const items = inv().items;
   let it;
+  if(!tiene(items, codigo) && delta > 0 && !refDe(codigo)){
+    // Primera lectura de una pieza desconocida: se para y obliga a confirmar qué es antes de contarla
+    abrirRef(codigo, { codigo, delta });
+    return;
+  }
   if(tiene(items, codigo)) it = items[codigo];
   else {
     const r = refDe(codigo);
