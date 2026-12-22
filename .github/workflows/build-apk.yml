@@ -27,8 +27,13 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
+      # La máquina de GitHub ya trae el Android SDK: solo instalamos la plataforma y las build-tools que pide Capacitor
       - name: Preparar Android SDK
-        uses: android-actions/setup-android@v3
+        run: |
+          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          SDKM="$(ls -d "$SDK"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)"
+          yes | "$SDKM" --licenses >/dev/null 2>&1 || true
+          "$SDKM" "platforms;android-34" "build-tools;34.0.0" "platform-tools"
 
       - name: Sincronizar Capacitor
         run: npx cap sync android
